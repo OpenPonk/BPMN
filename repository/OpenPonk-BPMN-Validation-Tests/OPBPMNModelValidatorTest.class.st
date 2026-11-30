@@ -73,7 +73,42 @@ OPBPMNModelValidatorTest >> testModelContextTitleAndDocumentationUrl [
 	self assert: (validator modelContextFor: model) identicalTo: model.
 	self assert: (validator modelContextFor: pool) identicalTo: model.
 	self assert: validator title equals: 'BPMN Validation Results'.
-	self assert: validator documentationUrl equals: ''
+	self assert: validator documentationUrl equals: 'https://github.com/OpenPonk/BPMN/blob/master/docs/validation-rules.md'
+]
+
+{ #category : 'tests' }
+OPBPMNModelValidatorTest >> testRuleDocumentationUrlsAndMessageReferences [
+
+	| baseUrl validator model pool looseActivity processResults activityResults |
+	baseUrl := 'https://github.com/OpenPonk/BPMN/blob/master/docs/validation-rules.md'.
+	validator := OPBPMNModelValidator new.
+	self assert: OPBPMNValidationRule documentationUrl equals: ''.
+	self assert: OPBPMNPR2347ProcessErrors documentationUrl equals: baseUrl , '#process-pool'.
+	validator allRules reject: [ :eachRule | eachRule == OPBPMNPR2347ProcessErrors ] thenDo: [ :eachRule |
+			| expectedUrl |
+			expectedUrl := String streamContents: [ :stream |
+					               stream << baseUrl.
+					               stream << '#'.
+					               stream << (eachRule ruleName first: 4) asLowercase ].
+			self assert: eachRule documentationUrl equals: expectedUrl ].
+
+	model := OPBPMNModel new.
+	pool := OPBPMNPoolModel new.
+	pool add: OPBPMNGatewayModel new.
+	looseActivity := OPBPMNActivityModel new.
+	model
+		add: pool;
+		add: looseActivity.
+	processResults := OPValidationResults new.
+	processResults addResults: (OPBPMNPR2347ProcessErrors validate: model inModel: model).
+	self assertCollection: (processResults messages collect: #documentationReference) hasSameElements: {
+			(baseUrl , '#pr02').
+			(baseUrl , '#pr04').
+			(baseUrl , '#pr07') }.
+
+	activityResults := OPBPMNAN01FlowNodeIncomingFlow validate: looseActivity inModel: model.
+	self assert: activityResults size equals: 1.
+	self assert: activityResults first documentationReference equals: baseUrl , '#an01'
 ]
 
 { #category : 'tests' }

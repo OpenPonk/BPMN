@@ -80,7 +80,11 @@ OPBPMNValidationSettingsTest >> testSettingsOnDeclaresAllValidationRules [
 			self assert: declaration setSelector equals: #isEnabled:.
 			self assert: declaration default description: 'Setting default value should be true'.
 			self assert: declaration label equals: declaration target ruleName asString.
-			self assert: declaration description equals: declaration target ruleDescription.
+			self denyEmpty: declaration target documentationUrl.
+			self assert: declaration description equals: (OPValidationSettings descriptionFor: declaration target).
+			self
+				assert: (declaration description includesSubstring: declaration target documentationUrl)
+				description: 'Setting description must include the rule documentation anchor URL'.
 			self assert: declaration exportSettingAction identicalTo: nil ].
 
 	sampleDeclaration := validationNodes first settingDeclaration.

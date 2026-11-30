@@ -1,5 +1,5 @@
 "
-Validation rule checking whether a catching Message Intermediate or Boundary Event defines an incoming message flow.
+Validation rule checking whether a catching Message Intermediate Event defines an incoming message flow.
 "
 Class {
 	#name : 'OPBPMNIE01MessageReceive',

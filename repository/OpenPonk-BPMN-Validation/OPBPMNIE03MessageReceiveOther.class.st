@@ -1,5 +1,5 @@
 "
-Validation rule verifying that catching Intermediate and Boundary Events receive message flows only when typed as Message, Multiple, or Parallel Multiple.
+Validation rule verifying that catching Intermediate Events receive message flows only when typed as Message, Multiple, or Parallel Multiple.
 "
 Class {
 	#name : 'OPBPMNIE03MessageReceiveOther',

@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : 'accessing' }
+OPBPMNPR2347ProcessErrors class >> documentationAnchor [
+
+	^ 'process-pool'
+]
+
+{ #category : 'accessing' }
 OPBPMNPR2347ProcessErrors class >> targetClass [
 
 	^ OPBPMNModel

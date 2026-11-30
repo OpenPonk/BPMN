@@ -9,6 +9,34 @@ Class {
 	#tag : 'Rules'
 }
 
+{ #category : 'accessing' }
+OPBPMNValidationRule class >> documentationAnchor [
+
+	^ (self ruleName first: 4) asLowercase
+]
+
+{ #category : 'accessing' }
+OPBPMNValidationRule class >> documentationBaseUrl [
+
+	^ 'https://github.com/OpenPonk/BPMN/blob/master/docs/validation-rules.md'
+]
+
+{ #category : 'accessing' }
+OPBPMNValidationRule class >> documentationUrl [
+
+	self isAbstract ifTrue: [ ^ '' ].
+	^ self documentationUrlForAnchor: self documentationAnchor
+]
+
+{ #category : 'accessing' }
+OPBPMNValidationRule class >> documentationUrlForAnchor: anAnchorString [
+
+	^ String streamContents: [ :stream |
+			  stream << self documentationBaseUrl.
+			  stream << '#'.
+			  stream << anAnchorString asLowercase ]
+]
+
 { #category : 'testing' }
 OPBPMNValidationRule class >> isAbstract [
 
@@ -24,21 +52,27 @@ OPBPMNValidationRule class >> ruleName [
 { #category : 'validating' }
 OPBPMNValidationRule >> errorFor: anObject code: aCodeString detail: aDetailString [
 
-	^ self errorFor: anObject text: (self formatMessageWithCode: aCodeString for: anObject detail: aDetailString)
+	^ self
+		  errorFor: anObject
+		  text: (self formatMessageWithCode: aCodeString for: anObject detail: aDetailString)
+		  documentationReference: (self class documentationUrlForAnchor: aCodeString)
 ]
 
 { #category : 'validating' }
 OPBPMNValidationRule >> errorFor: anObject code: aCodeString typedDetail: aDetailString [
 
-	^ self errorFor: anObject text: (String streamContents: [ :stream |
-				   stream << '('.
-				   stream << aCodeString.
-				   stream << ') '.
-				   stream << anObject class name.
-				   stream << ' of type '.
-				   stream << anObject type asString.
-				   stream << ' '.
-				   stream << aDetailString ])
+	^ self
+		  errorFor: anObject
+		  text: (String streamContents: [ :stream |
+					   stream << '('.
+					   stream << aCodeString.
+					   stream << ') '.
+					   stream << anObject class name.
+					   stream << ' of type '.
+					   stream << anObject type asString.
+					   stream << ' '.
+					   stream << aDetailString ])
+		  documentationReference: (self class documentationUrlForAnchor: aCodeString)
 ]
 
 { #category : 'private' }
@@ -86,5 +120,8 @@ OPBPMNValidationRule >> isEventSubProcess: aModelObject [
 { #category : 'validating' }
 OPBPMNValidationRule >> warningFor: anObject code: aCodeString detail: aDetailString [
 
-	^ self warningFor: anObject text: (self formatMessageWithCode: aCodeString for: anObject detail: aDetailString)
+	^ self
+		  warningFor: anObject
+		  text: (self formatMessageWithCode: aCodeString for: anObject detail: aDetailString)
+		  documentationReference: (self class documentationUrlForAnchor: aCodeString)
 ]

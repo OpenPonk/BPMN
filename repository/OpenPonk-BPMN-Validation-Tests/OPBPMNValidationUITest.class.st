@@ -114,6 +114,10 @@ OPBPMNValidationUITest >> testValidateModelCommandOpensResultsGUIAndAppliesLossl
 	self assert: validationGui class identicalTo: OPValidationResultsGUI.
 	self assert: validationGui isOpen description: 'Validate command must open a managed OPValidationResultsGUI window'.
 	self assert: (OPValidationRegistry default guiFor: diagramController ifAbsent: [ nil ]) identicalTo: validationGui.
+	self
+		assert: validationGui documentationLink isVisible
+		description: 'BPMN validation results window must show the general documentation link'.
+	self assert: validationGui resultsTable columns size equals: 4.
 
 	activityShape := (diagramController controllerForModel: activity) diagramElement.
 	dataObjectShape := (diagramController controllerForModel: dataObject) diagramElement.

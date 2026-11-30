@@ -18,6 +18,12 @@ OPBPMNModelValidator >> collectNodesFrom: aContainer into: aCollection [
 ]
 
 { #category : 'accessing' }
+OPBPMNModelValidator >> documentationUrl [
+
+	^ OPBPMNValidationRule documentationBaseUrl
+]
+
+{ #category : 'accessing' }
 OPBPMNModelValidator >> modelContextFor: aModel [
 
 	^ aModel rootOwner
