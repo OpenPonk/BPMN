@@ -21,4 +21,6 @@ Metacello new
 
 ## Documentation
 
+- [BPMN Validation Rules](docs/validation-rules.md)
+
 Part of the [OpenPonk](https://openponk.org) platform. For architecture, the repository catalog, and contributing guidelines, see [`OpenPonk/.github`](https://github.com/OpenPonk/.github/blob/main/profile/README.md).
