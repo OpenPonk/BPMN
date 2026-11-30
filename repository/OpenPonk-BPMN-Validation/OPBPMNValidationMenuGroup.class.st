@@ -4,9 +4,9 @@ A Commander 1 menu group that structures BPMN model validation and highlight cle
 Class {
 	#name : 'OPBPMNValidationMenuGroup',
 	#superclass : 'CmdMenuGroup',
-	#category : 'OpenPonk-BPMN-Validation-UI',
+	#category : 'OpenPonk-BPMN-Validation-Commands',
 	#package : 'OpenPonk-BPMN-Validation',
-	#tag : 'UI'
+	#tag : 'Commands'
 }
 
 { #category : 'accessing' }

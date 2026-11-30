@@ -128,9 +128,7 @@ OPBPMNDataObjectShape >> selectableInteraction [
 { #category : 'accessing' }
 OPBPMNDataObjectShape >> strokeColor: aColor [
 
-	borderColor := aColor = Color black
-		               ifTrue: [ Color transparent ]
-		               ifFalse: [ aColor ].
+	borderColor := aColor.
 	self isRendered ifFalse: [ ^ self ].
 	roassalShape borderColor: borderColor.
 	self updateIcon

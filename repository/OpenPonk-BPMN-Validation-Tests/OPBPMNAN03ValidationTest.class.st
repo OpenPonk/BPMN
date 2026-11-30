@@ -4,32 +4,19 @@ I am a unit test class verifying the AN03MaxOneDefaultFlow validation rule. I en
 Class {
 	#name : 'OPBPMNAN03ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAN03ValidationTest >> getTestedClass [
-	^ AN03MaxOneDefaultFlow.
+{ #category : 'running' }
+OPBPMNAN03ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNFlowNodeModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAN03ValidationTest >> getValidatedClass [
-	^ OPBPMNFlowNodeModel.
-]
+{ #category : 'running' }
+OPBPMNAN03ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAN03ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN03ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN03ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAN03MaxOneDefaultFlow
 ]

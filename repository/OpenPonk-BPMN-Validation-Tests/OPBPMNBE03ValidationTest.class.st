@@ -4,32 +4,19 @@ I am a unit test class verifying the BE03BoundaryErrorSibling validation rule. I
 Class {
 	#name : 'OPBPMNBE03ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNBE03ValidationTest >> getTestedClass [
-	^ BE03BoundaryErrorSibling.
+{ #category : 'running' }
+OPBPMNBE03ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNBoundaryEventModel
 ]
 
-{ #category : 'constants' }
-OPBPMNBE03ValidationTest >> getValidatedClass [
-	^ OPBPMNBoundaryEventModel.
-]
+{ #category : 'running' }
+OPBPMNBE03ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNBE03ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNBE03ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNBE03ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNBE03BoundaryErrorSibling
 ]

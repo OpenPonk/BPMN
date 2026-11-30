@@ -4,32 +4,19 @@ I am a unit test class verifying the EE04MessageOther validation rule. I ensure 
 Class {
 	#name : 'OPBPMNEE04ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNEE04ValidationTest >> getTestedClass [
-	^ EE04MessageOther.
+{ #category : 'running' }
+OPBPMNEE04ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNEndEventModel
 ]
 
-{ #category : 'constants' }
-OPBPMNEE04ValidationTest >> getValidatedClass [
-	^ OPBPMNEndEventModel.
-]
+{ #category : 'running' }
+OPBPMNEE04ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNEE04ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNEE04ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNEE04ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNEE04MessageOther
 ]

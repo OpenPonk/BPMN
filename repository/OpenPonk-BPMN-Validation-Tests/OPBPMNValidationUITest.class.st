@@ -11,9 +11,9 @@ Class {
 		'diagramController',
 		'windowsBefore'
 	],
-	#category : 'OpenPonk-BPMN-Validation-Tests-UI',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Commands',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'UI'
+	#tag : 'Commands'
 }
 
 { #category : 'running' }
@@ -38,6 +38,9 @@ OPBPMNValidationUITest >> setUp [
 { #category : 'running' }
 OPBPMNValidationUITest >> tearDown [
 
+	OPValidationRegistry default closeAll.
+	OPValidationRegistry resetDefault.
+	OPValidationSettings resetDefault.
 	windowsBefore ifNotNil: [
 			self currentWorld submorphs copy
 				select: [ :eachMorph | eachMorph isSystemWindow and: [ (windowsBefore includes: eachMorph) not ] ]
@@ -53,57 +56,48 @@ OPBPMNValidationUITest >> tearDown [
 { #category : 'tests' }
 OPBPMNValidationUITest >> testRemoveValidationHighlightsCommandActivationAndExecute [
 
-	| activity editorDouble command activation activityShape |
+	| activity dataObject editorDouble validateCommand removeCommand activation activityShape dataObjectShape |
 	activity := OPBPMNActivityModel new name: 'Highlighted Task'.
-	model add: activity.
+	dataObject := OPBPMNDataObjectModel new name: 'Data'.
+	model
+		add: activity;
+		add: dataObject.
 	diagramController showAllElements.
 	activityShape := (diagramController controllerForModel: activity) diagramElement.
-	activityShape strokeColor: Color red.
+	dataObjectShape := (diagramController controllerForModel: dataObject) diagramElement.
+
+	editorDouble := Mock new.
+	editorDouble stub diagramController willReturn: diagramController.
+	validateCommand := OPBPMNValidateModelCommand new.
+	validateCommand prepareFullExecutionInContext: editorDouble.
+	validateCommand execute.
+	self assert: activityShape roassalShape borderColor equals: Color red.
+	self assert: dataObjectShape roassalShape borderColor equals: Color orange.
 
 	activation := OPBPMNRemoveValidationHighlightsCommand modelMenuActivation.
 	self assert: activation class identicalTo: OPModelMenuActivation.
 
-	editorDouble := Mock new.
-	editorDouble stub diagramController willReturn: diagramController.
-	command := OPBPMNRemoveValidationHighlightsCommand new.
-	self assert: command defaultMenuItemName equals: 'Remove highlights'.
-	command prepareFullExecutionInContext: editorDouble.
-	command execute.
+	removeCommand := OPBPMNRemoveValidationHighlightsCommand new.
+	self assert: removeCommand defaultMenuItemName equals: 'Remove highlights'.
+	removeCommand prepareFullExecutionInContext: editorDouble.
+	removeCommand execute.
 
-	self assert: activityShape borderColor equals: Color black
-]
-
-{ #category : 'tests' }
-OPBPMNValidationUITest >> testUpdateValidatedElementsAndRemoveHighlightsUpdatesColorsAndSkipsNonColoredShapes [
-
-	| activity dataObject annotation results activityShape dataObjectShape |
-	activity := OPBPMNActivityModel new name: 'Task'.
-	dataObject := OPBPMNDataObjectModel new name: 'Data'.
-	annotation := OPBPMNAnnotationModel new text: 'Note'.
-	model
-		add: activity;
-		add: dataObject;
-		add: annotation.
-	diagramController showAllElements.
-	results := OPBPMNValidationController new validate: model.
-
-	OPBPMNValidationUI updateValidatedElements: results using: diagramController.
-	activityShape := (diagramController controllerForModel: activity) diagramElement.
-	dataObjectShape := (diagramController controllerForModel: dataObject) diagramElement.
-	self assert: activityShape borderColor equals: Color red.
-	self assert: dataObjectShape borderColor equals: Color orange.
-
-	OPBPMNValidationUI removeHighlightsFromElementsIn: diagramController.
-	self assert: activityShape borderColor equals: Color black.
+	self assert: activityShape roassalShape borderColor equals: Color black.
+	self
+		deny: dataObjectShape roassalShape hasBorder
+		description: 'Clearing highlights must restore DataObject composite to noBorder'.
 	self assert: dataObjectShape borderColor equals: Color transparent
 ]
 
 { #category : 'tests' }
-OPBPMNValidationUITest >> testValidateModelCommandActivationAndExecute [
+OPBPMNValidationUITest >> testValidateModelCommandOpensResultsGUIAndAppliesLosslessTransientHighlights [
 
-	| activity editorDouble command activation activityShape |
+	| activity dataObject editorDouble command activation validationGui activityShape dataObjectShape |
 	activity := OPBPMNActivityModel new name: 'Unconnected Task'.
-	model add: activity.
+	dataObject := OPBPMNDataObjectModel new name: 'Loose Data'.
+	model
+		add: activity;
+		add: dataObject.
 	diagramController showAllElements.
 
 	activation := OPBPMNValidateModelCommand modelMenuActivation.
@@ -113,69 +107,28 @@ OPBPMNValidationUITest >> testValidateModelCommandActivationAndExecute [
 	editorDouble stub diagramController willReturn: diagramController.
 	command := OPBPMNValidateModelCommand new.
 	self assert: command defaultMenuItemName equals: 'Validate model'.
+	self assert: command validator class identicalTo: OPBPMNModelValidator.
 	command prepareFullExecutionInContext: editorDouble.
-	command execute.
+	validationGui := command execute.
+
+	self assert: validationGui class identicalTo: OPValidationResultsGUI.
+	self assert: validationGui isOpen description: 'Validate command must open a managed OPValidationResultsGUI window'.
+	self assert: (OPValidationRegistry default guiFor: diagramController ifAbsent: [ nil ]) identicalTo: validationGui.
 
 	activityShape := (diagramController controllerForModel: activity) diagramElement.
-	self assert: activityShape borderColor equals: Color red
-]
-
-{ #category : 'tests' }
-OPBPMNValidationUITest >> testValidationResultsUIInspectorPresentationsAndSelectionHighlight [
-
-	| activity annotation results resultsUI builder resultsTable docsTable activityShape selectedObject |
-	activity := OPBPMNActivityModel new name: 'Task'.
-	annotation := OPBPMNAnnotationModel new text: 'Unconnected Note'.
-	model
-		add: activity;
-		add: annotation.
-	diagramController showAllElements.
-	results := OPBPMNValidationController new validate: model.
-	resultsUI := OPBPMNValidationResultsUI createUIFor: results withControllers: diagramController.
-	self assert: resultsUI validationResults identicalTo: results.
-
-	activityShape := (diagramController controllerForModel: activity) diagramElement.
-	resultsUI changeElementColor: activity toColor: nil.
+	dataObjectShape := (diagramController controllerForModel: dataObject) diagramElement.
+	self assert: activityShape roassalShape borderColor equals: Color red.
+	self assert: dataObjectShape roassalShape borderColor equals: Color orange.
 	self assert: activityShape borderColor equals: Color black.
-
-	resultsUI highlightElement: annotation.
-	self assert: resultsUI highlighted identicalTo: annotation.
-
-	builder := SpPresenter newApplication: SpApplication defaultApplication.
-	resultsTable := resultsUI inspectorTableIn: builder.
-	self assert: resultsTable items size equals: results results size.
-	resultsTable selectIndex: 1.
-	selectedObject := resultsTable items first objectReference.
-	self assert: resultsUI highlighted identicalTo: selectedObject.
-
-	resultsUI notifySelectChanged: nil.
-	self assert: resultsUI highlighted identicalTo: selectedObject.
-
-	docsTable := resultsUI inspectorDocumentationReferenceIn: builder.
-	self assert: docsTable items size equals: 1.
-	self
-		assert: (docsTable items first includesSubstring: 'validation-rules.md')
-		description: 'Documentation presentation must link to validation-rules.md'
+	self assert: dataObjectShape borderColor equals: Color transparent
 ]
 
 { #category : 'tests' }
-OPBPMNValidationUITest >> testValidationUIHandlesControllerWithNilDiagramElement [
+OPBPMNValidationUITest >> testValidationMenuGroupProperties [
 
-	| bareController results resultsUI activity |
-	activity := OPBPMNActivityModel new name: 'Detached'.
-	bareController := OPBPMNActivityController new.
-	bareController
-		diagramController: diagramController;
-		model: activity.
-	results := OPBPMNValidationResults new.
-
-	OPBPMNValidationUI changeElementColorTo: Color red using: bareController.
-	OPBPMNValidationUI updateValidatedElementStyle: results using: bareController.
-	self deny: bareController diagramElement exists description: 'Bare controller must hold non-existent OPNoShape diagramElement'.
-
-	diagramController controllers add: bareController.
-	resultsUI := OPBPMNValidationResultsUI createUIFor: results withControllers: diagramController.
-	self
-		assert: (resultsUI getElementColor: activity) isNil
-		description: 'Controller without existing diagramElement must report nil color'
+	| menuGroup |
+	menuGroup := OPBPMNValidationMenuGroup new.
+	self assert: menuGroup name equals: 'Validations'.
+	self assert: menuGroup order equals: 20.
+	self deny: menuGroup icon identicalTo: nil
 ]

@@ -4,32 +4,19 @@ I am a unit test class verifying the GW02Splitting validation rule. I ensure it 
 Class {
 	#name : 'OPBPMNGW02ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNGW02ValidationTest >> getTestedClass [
-	^ GW02Splitting.
+{ #category : 'running' }
+OPBPMNGW02ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNGatewayModel
 ]
 
-{ #category : 'constants' }
-OPBPMNGW02ValidationTest >> getValidatedClass [
-	^ OPBPMNGatewayModel.
-]
+{ #category : 'running' }
+OPBPMNGW02ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNGW02ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNGW02ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNGW02ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNGW02Splitting
 ]

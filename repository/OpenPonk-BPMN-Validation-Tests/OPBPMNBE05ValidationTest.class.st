@@ -4,32 +4,19 @@ I am a unit test class verifying the BE05ErrorNonInterrupting validation rule. I
 Class {
 	#name : 'OPBPMNBE05ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNBE05ValidationTest >> getTestedClass [
-	^ BE05ErrorNonInterrupting.
+{ #category : 'running' }
+OPBPMNBE05ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNBoundaryEventModel
 ]
 
-{ #category : 'constants' }
-OPBPMNBE05ValidationTest >> getValidatedClass [
-	^ OPBPMNBoundaryEventModel.
-]
+{ #category : 'running' }
+OPBPMNBE05ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNBE05ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNBE05ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNBE05ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNBE05ErrorNonInterrupting
 ]

@@ -4,32 +4,19 @@ I am a unit test class verifying the AN01FlowNodeIncomingFlow validation rule. I
 Class {
 	#name : 'OPBPMNAN01ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAN01ValidationTest >> getTestedClass [
-	^ AN01FlowNodeIncomingFlow.
+{ #category : 'running' }
+OPBPMNAN01ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNFlowNodeModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAN01ValidationTest >> getValidatedClass [
-	^ OPBPMNFlowNodeModel.
-]
+{ #category : 'running' }
+OPBPMNAN01ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAN01ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN01ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN01ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAN01FlowNodeIncomingFlow
 ]

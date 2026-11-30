@@ -163,7 +163,7 @@ OPBPMNNodeShapeTest >> testDataObjectAndNodeShapeColorStrokeAndIconGuardsBeforeA
 	self assert: dataObjectShape borderColor equals: Color red.
 
 	dataObjectShape strokeColor: Color black.
-	self assert: dataObjectShape borderColor equals: Color transparent.
+	self assert: dataObjectShape borderColor equals: Color black.
 
 	dataObjectShape renderIn: canvas.
 	dataObjectShape strokeColor: Color blue.

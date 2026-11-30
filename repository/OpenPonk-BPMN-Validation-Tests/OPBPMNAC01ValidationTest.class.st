@@ -4,32 +4,19 @@ I am a unit test class verifying the AC01MessageReceive validation rule. I ensur
 Class {
 	#name : 'OPBPMNAC01ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAC01ValidationTest >> getTestedClass [
-	^ AC01MessageReceive.
+{ #category : 'running' }
+OPBPMNAC01ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNActivityModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAC01ValidationTest >> getValidatedClass [
-	^ OPBPMNActivityModel.
-]
+{ #category : 'running' }
+OPBPMNAC01ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAC01ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC01ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC01ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAC01MessageReceive
 ]

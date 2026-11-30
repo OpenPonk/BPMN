@@ -8,15 +8,15 @@ Class {
 		'controller',
 		'model'
 	],
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
 { #category : 'running' }
 OPBPMNValidationComprehensiveRulesTest >> setUp [
 	super setUp.
-	controller := OPBPMNValidationController new.
+	controller := OPBPMNModelValidator new.
 	model := OPBPMNModel new
 ]
 
@@ -42,9 +42,9 @@ OPBPMNValidationComprehensiveRulesTest >> testAN06TriggeredWhenSingleConditional
 	association source: task.
 	association target: annotation.
 	task addAssociation: association.
-	results := AN06OnlyConditionalFlow validate: task withModel: model.
+	results := OPBPMNAN06OnlyConditionalFlow validate: task inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: AN06OnlyConditionalFlow.
+	self assert: results first rule class identicalTo: OPBPMNAN06OnlyConditionalFlow.
 	self assert: results first objectReference identicalTo: task.
 	self assert: results first severity equals: 'Error'
 ]
@@ -52,7 +52,7 @@ OPBPMNValidationComprehensiveRulesTest >> testAN06TriggeredWhenSingleConditional
 { #category : 'tests - activities' }
 OPBPMNValidationComprehensiveRulesTest >> testAN07ValidateClassReturnsNodeModel [
 
-	self assert: AN07UnconnectedArtifactOrData validateClass identicalTo: OPBPMNNodeModel
+	self assert: OPBPMNAN07UnconnectedArtifactOrData targetClass identicalTo: OPBPMNNodeModel
 ]
 
 { #category : 'tests - pools' }
@@ -74,10 +74,10 @@ OPBPMNValidationComprehensiveRulesTest >> testBlackBoxPoolWithAnnotationRemainsB
 		description: 'Pool containing only an annotation must still be recognized as a Black-Box pool'.
 	results := controller validate: model.
 	self
-		deny: (results hasErrors: poolCustomer)
+		deny: (results hasErrorsFor: poolCustomer)
 		description: 'Black-Box pool with annotation must not trigger PR02 or PR06 errors'.
 	self
-		deny: (results hasErrors: poolVendor)
+		deny: (results hasErrorsFor: poolVendor)
 		description: 'Target Black-Box pool must not trigger PR05 error'
 ]
 
@@ -126,10 +126,10 @@ OPBPMNValidationComprehensiveRulesTest >> testBoundaryErrorAndEscalationSiblings
 
 	results := controller validate: model.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'BE03' ])
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'BE03' ])
 		description: 'Error boundary event with matching Error End Event in SubProcess must not trigger BE03'.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'BE04' ])
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'BE04' ])
 		description: 'Escalation boundary events with matching EscalationThrow End or Intermediate Event must not trigger BE04'
 ]
 
@@ -143,7 +143,7 @@ OPBPMNValidationComprehensiveRulesTest >> testBoundaryEventAttachedToActivityIsV
 	model add: task.
 	results := controller validate: model.
 	self
-		assert: (results hasErrors: boundaryEvent)
+		assert: (results hasErrorsFor: boundaryEvent)
 		description: 'Boundary event attached to activity must be validated by validation controller'
 ]
 
@@ -177,17 +177,17 @@ OPBPMNValidationComprehensiveRulesTest >> testBoundaryEventMessageFlowValidation
 
 	resultsMissing := controller validate: model.
 	self
-		assert: (resultsMissing hasWarnings: receiveBoundaryWithoutMsg)
+		assert: (resultsMissing hasWarningsFor: receiveBoundaryWithoutMsg)
 		description: 'Receive boundary event without incoming message flow must produce validation warning'.
 	self
-		deny: (resultsMissing selectErrors anySatisfy: [ :each |
+		deny: (resultsMissing errors anySatisfy: [ :each |
 				 each objectReference == receiveBoundaryWithoutMsg and: [ each messageText includesSubstring: 'IE01' ] ])
 		description: 'Receive boundary event without incoming message flow must not produce IE01 error'.
-	resultsValid := resultsMissing selectWarnings select: [ :each |
+	resultsValid := resultsMissing warnings select: [ :each |
 		                each objectReference == receiveBoundaryWithMsg and: [ each messageText includesSubstring: 'IE01' ] ].
 	self assertEmpty: resultsValid.
 	self
-		assert: (resultsMissing selectErrors anySatisfy: [ :each |
+		assert: (resultsMissing errors anySatisfy: [ :each |
 				 each objectReference == timerBoundaryWithMsg and: [ (each messageText includesSubstring: 'BE02') not ] ])
 		description: 'Timer boundary event with incoming message flow must trigger IE03 message flow validation error'
 ]
@@ -204,7 +204,7 @@ OPBPMNValidationComprehensiveRulesTest >> testBoundaryEventWithDataFlowOrAssocia
 	dataObject := OPBPMNDataObjectModel new name: 'Data'.
 	dataFlow := OPBPMNDataFlowModel from: boundaryEvent to: dataObject.
 	boundaryEvent addFlow: dataFlow.
-	results := BE02OneSequenceFlow validate: boundaryEvent withModel: model.
+	results := OPBPMNBE02OneSequenceFlow validate: boundaryEvent inModel: model.
 	self assertEmpty: results
 ]
 
@@ -222,7 +222,7 @@ OPBPMNValidationComprehensiveRulesTest >> testCollaborationWithTwoPoolsDoesNotPr
 	model add: pool1; add: pool2.
 	results := controller validate: model.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'PR03' ])
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'PR03' ])
 		description: 'Valid collaboration with multiple pools must not produce PR03 warning'
 ]
 
@@ -248,24 +248,24 @@ OPBPMNValidationComprehensiveRulesTest >> testCompensationBoundaryEventAndCompen
 	compBoundaryConnected addAssociation: validAssoc.
 	compTask addAssociation: validAssoc.
 
-	resultsUnconnected := BE02OneSequenceFlow validate: compBoundaryUnconnected withModel: model.
+	resultsUnconnected := OPBPMNBE02OneSequenceFlow validate: compBoundaryUnconnected inModel: model.
 	self assert: resultsUnconnected size equals: 1.
-	self assert: resultsUnconnected first validation class identicalTo: BE02OneSequenceFlow.
+	self assert: resultsUnconnected first rule class identicalTo: OPBPMNBE02OneSequenceFlow.
 	self assert: resultsUnconnected first objectReference identicalTo: compBoundaryUnconnected.
 	self assert: resultsUnconnected first severity equals: 'Error'.
 
-	resultsValid := (BE02OneSequenceFlow validate: compBoundaryConnected withModel: model)
-	                , (AN01FlowNodeIncomingFlow validate: compTask withModel: model)
-	                , (AN02FlowNodeOutgoingFlow validate: compTask withModel: model).
+	resultsValid := (OPBPMNBE02OneSequenceFlow validate: compBoundaryConnected inModel: model)
+	                , (OPBPMNAN01FlowNodeIncomingFlow validate: compTask inModel: model)
+	                , (OPBPMNAN02FlowNodeOutgoingFlow validate: compTask inModel: model).
 	self assertEmpty: resultsValid.
 
 	targetTask := OPBPMNActivityModel new name: 'Next Task'.
 	invalidSeqFlow := OPBPMNFlowModel from: compTask to: targetTask.
 	compTask addFlow: invalidSeqFlow.
-	resultsWithSeqFlow := (AN01FlowNodeIncomingFlow validate: compTask withModel: model)
-	                      , (AN02FlowNodeOutgoingFlow validate: compTask withModel: model).
+	resultsWithSeqFlow := (OPBPMNAN01FlowNodeIncomingFlow validate: compTask inModel: model)
+	                      , (OPBPMNAN02FlowNodeOutgoingFlow validate: compTask inModel: model).
 	self assert: resultsWithSeqFlow size equals: 1.
-	self assert: resultsWithSeqFlow first validation class identicalTo: AN02FlowNodeOutgoingFlow.
+	self assert: resultsWithSeqFlow first rule class identicalTo: OPBPMNAN02FlowNodeOutgoingFlow.
 	self assert: resultsWithSeqFlow first objectReference identicalTo: compTask.
 	self assert: resultsWithSeqFlow first severity equals: 'Error'
 ]
@@ -307,12 +307,12 @@ OPBPMNValidationComprehensiveRulesTest >> testCompensationBoundaryEventToSubProc
 
 	results := controller validate: model.
 	self
-		deny: (results selectErrors anySatisfy: [ :each |
+		deny: (results errors anySatisfy: [ :each |
 					 (each objectReference == boundaryToSub or: [ each objectReference == boundaryToCollapsed ]) and: [
 						 each messageText includesSubstring: 'BE02' ] ])
 		description: 'Compensation boundary events associated to SubProcess or CollapsedSubProcess must not trigger BE02'.
 	self
-		deny: (results selectErrors anySatisfy: [ :each |
+		deny: (results errors anySatisfy: [ :each |
 					 (each objectReference == subProcess or: [ each objectReference == collapsedSubProcess ]) and: [
 						 (each messageText includesSubstring: 'AN01') or: [ each messageText includesSubstring: 'AN02' ] ] ])
 		description: 'Compensation SubProcess targets must not trigger AN01 or AN02'
@@ -329,9 +329,9 @@ OPBPMNValidationComprehensiveRulesTest >> testCompensationBoundaryEventWithOutgo
 	targetTask := OPBPMNActivityModel new name: 'Handler'.
 	seqFlow := OPBPMNFlowModel from: boundaryEvent to: targetTask.
 	boundaryEvent addFlow: seqFlow.
-	results := BE02OneSequenceFlow validate: boundaryEvent withModel: model.
+	results := OPBPMNBE02OneSequenceFlow validate: boundaryEvent inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: BE02OneSequenceFlow.
+	self assert: results first rule class identicalTo: OPBPMNBE02OneSequenceFlow.
 	self assert: results first objectReference identicalTo: boundaryEvent.
 	self assert: results first severity equals: 'Error'
 ]
@@ -351,10 +351,10 @@ OPBPMNValidationComprehensiveRulesTest >> testCompensationSubProcessDoesNotTrigg
 	innerTask := OPBPMNActivityModel new name: 'AdHoc Task'.
 	adHocSubProcess add: innerTask.
 
-	results := (AN01FlowNodeIncomingFlow validate: compSubProcess withModel: model)
-	           , (AN02FlowNodeOutgoingFlow validate: compSubProcess withModel: model)
-	           , (AN01FlowNodeIncomingFlow validate: innerTask withModel: model)
-	           , (AN02FlowNodeOutgoingFlow validate: innerTask withModel: model).
+	results := (OPBPMNAN01FlowNodeIncomingFlow validate: compSubProcess inModel: model)
+	           , (OPBPMNAN02FlowNodeOutgoingFlow validate: compSubProcess inModel: model)
+	           , (OPBPMNAN01FlowNodeIncomingFlow validate: innerTask inModel: model)
+	           , (OPBPMNAN02FlowNodeOutgoingFlow validate: innerTask inModel: model).
 	self assertEmpty: results
 ]
 
@@ -387,11 +387,11 @@ OPBPMNValidationComprehensiveRulesTest >> testEndEventOutgoingMessageFlowTrigger
 	results := controller validate: model.
 	self
 		assert:
-		(results selectErrors anySatisfy: [ :each |
+		(results errors anySatisfy: [ :each |
 			 each objectReference == plainEnd and: [ each messageText includesSubstring: 'EE04' ] ])
 		description: 'None End Event with outgoing Message Flow must trigger EE04 error'.
 	self
-		deny: (results selectErrors anySatisfy: [ :each |
+		deny: (results errors anySatisfy: [ :each |
 				 each objectReference == multipleThrowEnd and: [ each messageText includesSubstring: 'EE04' ] ])
 		description: 'MultipleThrow End Event with outgoing Message Flow must not trigger EE04 error'
 ]
@@ -407,7 +407,7 @@ OPBPMNValidationComprehensiveRulesTest >> testEndEventWithAssociationDoesNotTrig
 	association source: endEvent.
 	association target: annotation.
 	endEvent addAssociation: association.
-	results := EE04MessageOther validate: endEvent withModel: model.
+	results := OPBPMNEE04MessageOther validate: endEvent inModel: model.
 	self assertEmpty: results
 ]
 
@@ -419,7 +419,7 @@ OPBPMNValidationComprehensiveRulesTest >> testErrorBoundaryEventAttachedToTaskDo
 	boundaryEvent := OPBPMNBoundaryEventModel new name: 'Error Catch'.
 	boundaryEvent type: OPBPMNNodeType Error.
 	task add: boundaryEvent.
-	results := BE03BoundaryErrorSibling validate: boundaryEvent withModel: model.
+	results := OPBPMNBE03BoundaryErrorSibling validate: boundaryEvent inModel: model.
 	self assertEmpty: results
 ]
 
@@ -431,7 +431,7 @@ OPBPMNValidationComprehensiveRulesTest >> testEscalationBoundaryEventAttachedToT
 	boundaryEvent := OPBPMNBoundaryEventModel new name: 'Escalation Catch'.
 	boundaryEvent type: OPBPMNNodeType Escalation.
 	task add: boundaryEvent.
-	results := BE04BoundaryEscalationSibling validate: boundaryEvent withModel: model.
+	results := OPBPMNBE04BoundaryEscalationSibling validate: boundaryEvent inModel: model.
 	self assertEmpty: results
 ]
 
@@ -466,21 +466,21 @@ OPBPMNValidationComprehensiveRulesTest >> testEscalationOrCompensationOrNonInter
 	subProcess add: validEscalationInSub.
 	model add: subProcess.
 
-	resultsEscalation := SE05Error validate: escalationStart withModel: model.
-	resultsComp := SE05Error validate: compStart withModel: model.
-	resultsNonInterrupting := SE05Error validate: nonInterruptingTimerStart withModel: model.
-	resultsValidInSub := SE05Error validate: validEscalationInSub withModel: model.
+	resultsEscalation := OPBPMNSE05Error validate: escalationStart inModel: model.
+	resultsComp := OPBPMNSE05Error validate: compStart inModel: model.
+	resultsNonInterrupting := OPBPMNSE05Error validate: nonInterruptingTimerStart inModel: model.
+	resultsValidInSub := OPBPMNSE05Error validate: validEscalationInSub inModel: model.
 
 	self assert: resultsEscalation size equals: 1.
-	self assert: resultsEscalation first validation class identicalTo: SE05Error.
+	self assert: resultsEscalation first rule class identicalTo: OPBPMNSE05Error.
 	self assert: resultsEscalation first objectReference identicalTo: escalationStart.
 	self assert: resultsEscalation first severity equals: 'Error'.
 	self assert: resultsComp size equals: 1.
-	self assert: resultsComp first validation class identicalTo: SE05Error.
+	self assert: resultsComp first rule class identicalTo: OPBPMNSE05Error.
 	self assert: resultsComp first objectReference identicalTo: compStart.
 	self assert: resultsComp first severity equals: 'Error'.
 	self assert: resultsNonInterrupting size equals: 1.
-	self assert: resultsNonInterrupting first validation class identicalTo: SE05Error.
+	self assert: resultsNonInterrupting first rule class identicalTo: OPBPMNSE05Error.
 	self assert: resultsNonInterrupting first objectReference identicalTo: nonInterruptingTimerStart.
 	self assert: resultsNonInterrupting first severity equals: 'Error'.
 	self assertEmpty: resultsValidInSub
@@ -507,9 +507,9 @@ OPBPMNValidationComprehensiveRulesTest >> testEventBasedGatewayFollowedByLinkOrE
 	gateway
 		addFlow: flow1;
 		addFlow: flow2.
-	results := GW04Eventbased validate: gateway withModel: model.
+	results := OPBPMNGW04Eventbased validate: gateway inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: GW04Eventbased.
+	self assert: results first rule class identicalTo: OPBPMNGW04Eventbased.
 	self assert: results first objectReference identicalTo: gateway.
 	self assert: results first severity equals: 'Error'
 ]
@@ -529,7 +529,7 @@ OPBPMNValidationComprehensiveRulesTest >> testEventBasedGatewayFollowedByTimerCa
 	gateway
 		addFlow: flow1;
 		addFlow: flow2.
-	results := GW04Eventbased validate: gateway withModel: model.
+	results := OPBPMNGW04Eventbased validate: gateway inModel: model.
 	self assertEmpty: results
 ]
 
@@ -568,15 +568,15 @@ OPBPMNValidationComprehensiveRulesTest >> testEventBasedGatewayRejectsMixingRece
 	receiveTaskWithBoundary add: boundaryTimer.
 	gwBoundary addFlow: (OPBPMNFlowModel from: gwBoundary to: receiveTaskWithBoundary).
 
-	resultsMixed := GW04Eventbased validate: gwMixed withModel: model.
-	resultsBoundary := GW04Eventbased validate: gwBoundary withModel: model.
+	resultsMixed := OPBPMNGW04Eventbased validate: gwMixed inModel: model.
+	resultsBoundary := OPBPMNGW04Eventbased validate: gwBoundary inModel: model.
 
 	self assert: resultsMixed size equals: 1.
-	self assert: resultsMixed first validation class identicalTo: GW04Eventbased.
+	self assert: resultsMixed first rule class identicalTo: OPBPMNGW04Eventbased.
 	self assert: resultsMixed first objectReference identicalTo: gwMixed.
 	self assert: resultsMixed first severity equals: 'Error'.
 	self assert: resultsBoundary size equals: 1.
-	self assert: resultsBoundary first validation class identicalTo: GW04Eventbased.
+	self assert: resultsBoundary first rule class identicalTo: OPBPMNGW04Eventbased.
 	self assert: resultsBoundary first objectReference identicalTo: gwBoundary.
 	self assert: resultsBoundary first severity equals: 'Error'
 ]
@@ -591,7 +591,7 @@ OPBPMNValidationComprehensiveRulesTest >> testEventBasedGatewayWithoutOutgoingFl
 	results := controller validate: model.
 	self
 		deny:
-		(results selectErrors anySatisfy: [ :each | each objectReference == gateway and: [ each messageText includesSubstring: 'GW04' ] ])
+		(results errors anySatisfy: [ :each | each objectReference == gateway and: [ each messageText includesSubstring: 'GW04' ] ])
 		description: 'Event-based gateway with zero outgoing sequence flows must not trigger GW04'
 ]
 
@@ -619,8 +619,8 @@ OPBPMNValidationComprehensiveRulesTest >> testEventSubProcessAndNonInterruptingE
 		add: innerTask;
 		add: endEvent.
 
-	resultsValidSub := (AN01FlowNodeIncomingFlow validate: eventSubProcess withModel: model)
-	                   , (AN02FlowNodeOutgoingFlow validate: eventSubProcess withModel: model).
+	resultsValidSub := (OPBPMNAN01FlowNodeIncomingFlow validate: eventSubProcess inModel: model)
+	                   , (OPBPMNAN02FlowNodeOutgoingFlow validate: eventSubProcess inModel: model).
 	self assertEmpty: resultsValidSub.
 
 	invalidSubProcess := OPBPMNSubProcessModel new name: 'Error Handler'.
@@ -630,9 +630,9 @@ OPBPMNValidationComprehensiveRulesTest >> testEventSubProcessAndNonInterruptingE
 		                     isNonInterrupting: true;
 		                     yourself.
 	invalidSubProcess add: invalidErrorStart.
-	resultsInvalidStart := SE05Error validate: invalidErrorStart withModel: model.
+	resultsInvalidStart := OPBPMNSE05Error validate: invalidErrorStart inModel: model.
 	self assert: resultsInvalidStart size equals: 1.
-	self assert: resultsInvalidStart first validation class identicalTo: SE05Error.
+	self assert: resultsInvalidStart first rule class identicalTo: OPBPMNSE05Error.
 	self assert: resultsInvalidStart first objectReference identicalTo: invalidErrorStart.
 	self assert: resultsInvalidStart first severity equals: 'Error'
 ]
@@ -655,7 +655,7 @@ OPBPMNValidationComprehensiveRulesTest >> testEventSubProcessWithNoneStartEventT
 	results := controller validate: model.
 	self
 		assert:
-		(results selectErrors anySatisfy: [ :each |
+		(results errors anySatisfy: [ :each |
 			 each objectReference == noneStart and: [ each messageText includesSubstring: 'SE06' ] ])
 		description: 'None Start Event inside an Event Sub-Process must trigger SE06 error'
 ]
@@ -696,15 +696,15 @@ OPBPMNValidationComprehensiveRulesTest >> testExclusiveGatewayWithConditionalFlo
 
 	results := controller validate: model.
 	self
-		assert: (results selectErrors anySatisfy: [ :each |
+		assert: (results errors anySatisfy: [ :each |
 				 each objectReference == exclusiveGateway and: [ each messageText includesSubstring: 'GW06' ] ])
 		description: 'Exclusive gateway with Conditional outgoing flow must trigger GW06 error'.
 	self
-		deny: (results selectErrors anySatisfy: [ :each |
+		deny: (results errors anySatisfy: [ :each |
 				 each objectReference == parallelGateway and: [ each messageText includesSubstring: 'GW06' ] ])
 		description: 'Parallel gateway must be skipped by GW06'.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each |
+		deny: (results warnings anySatisfy: [ :each |
 				 each objectReference == parallelGateway and: [ each messageText includesSubstring: 'GW07' ] ])
 		description: 'Parallel gateway must be skipped by GW07'
 ]
@@ -722,7 +722,7 @@ OPBPMNValidationComprehensiveRulesTest >> testExclusiveGatewayWithLabeledOutgoin
 	gateway
 		addFlow: flow1;
 		addFlow: flow2.
-	results := GW07LabeledOutgoingFlows validate: gateway withModel: model.
+	results := OPBPMNGW07LabeledOutgoingFlows validate: gateway inModel: model.
 	self assertEmpty: results
 ]
 
@@ -740,15 +740,16 @@ OPBPMNValidationComprehensiveRulesTest >> testExpandedSubProcessAndPoolsProcessV
 	model
 		add: pool1;
 		add: pool2.
-	resultsB2B := controller validateProcess: model.
-	self assertEmpty: resultsB2B results.
+	resultsB2B := OPBPMNPR2347ProcessErrors validate: model inModel: model.
+	self assertEmpty: resultsB2B.
 
 	emptyPoolModel := OPBPMNModel new.
 	pool1 := OPBPMNPoolModel new name: 'Empty Pool'.
 	emptyPoolModel add: pool1.
-	emptyPoolResults := controller validateProcess: emptyPoolModel.
+	emptyPoolResults := OPValidationResults new.
+	emptyPoolResults addResults: (OPBPMNPR2347ProcessErrors validate: emptyPoolModel inModel: emptyPoolModel).
 	self
-		assert: (emptyPoolResults hasErrors: pool1)
+		assert: (emptyPoolResults hasErrorsFor: pool1)
 		description: 'Single unconfigured empty pool without message flows must attach PR02 error directly to the pool'.
 
 	model := OPBPMNModel new.
@@ -773,11 +774,11 @@ OPBPMNValidationComprehensiveRulesTest >> testExpandedSubProcessAndPoolsProcessV
 
 	resultsSubProcess := controller validate: model.
 	self
-		assert: (resultsSubProcess selectErrors anySatisfy: [ :each |
+		assert: (resultsSubProcess errors anySatisfy: [ :each |
 				 each objectReference == emptySubProcess and: [ each messageText includesSubstring: 'PR02' ] ])
 		description: 'Expanded subprocess without any inner activity must trigger PR02 error on the subprocess'.
 	self
-		assert: (resultsSubProcess selectWarnings anySatisfy: [ :each |
+		assert: (resultsSubProcess warnings anySatisfy: [ :each |
 				 each objectReference == incompleteSubProcess and: [ each messageText includesSubstring: 'PR07' ] ])
 		description: 'Expanded subprocess without inner start and end events must trigger PR07 warning on the subprocess'
 ]
@@ -815,7 +816,7 @@ OPBPMNValidationComprehensiveRulesTest >> testGatewayBothMergingAndSplittingTrig
 	results := controller validate: model.
 	self
 		assert:
-		(results selectWarnings anySatisfy: [ :each |
+		(results warnings anySatisfy: [ :each |
 			 each objectReference == gateway and: [ each messageText includesSubstring: 'GW03' ] ])
 		description: 'Gateway with multiple incoming and multiple outgoing flows must trigger GW03 warning'
 ]
@@ -837,9 +838,9 @@ OPBPMNValidationComprehensiveRulesTest >> testGatewayWithAssociationDoesNotAffec
 	association source: gateway.
 	association target: annotation.
 	gateway addAssociation: association.
-	results := GW02Splitting validate: gateway withModel: model.
+	results := OPBPMNGW02Splitting validate: gateway inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: GW02Splitting.
+	self assert: results first rule class identicalTo: OPBPMNGW02Splitting.
 	self assert: results first objectReference identicalTo: gateway.
 	self assert: results first severity equals: 'Error'
 ]
@@ -869,8 +870,8 @@ OPBPMNValidationComprehensiveRulesTest >> testInterruptingTimerEventSubProcessDo
 		add: endEvent.
 	model add: eventSubProcess.
 
-	resultsEventSub := (AN01FlowNodeIncomingFlow validate: eventSubProcess withModel: model)
-	                   , (AN02FlowNodeOutgoingFlow validate: eventSubProcess withModel: model).
+	resultsEventSub := (OPBPMNAN01FlowNodeIncomingFlow validate: eventSubProcess inModel: model)
+	                   , (OPBPMNAN02FlowNodeOutgoingFlow validate: eventSubProcess inModel: model).
 	self assertEmpty: resultsEventSub.
 
 	outerStart := OPBPMNStartEventModel new name: 'Start'.
@@ -895,7 +896,7 @@ OPBPMNValidationComprehensiveRulesTest >> testInterruptingTimerEventSubProcessDo
 
 	resultsNormalSub := controller validate: model.
 	self
-		assert: (resultsNormalSub selectErrors anySatisfy: [ :each |
+		assert: (resultsNormalSub errors anySatisfy: [ :each |
 				 each objectReference == invalidTypedStart and: [ each messageText includesSubstring: 'SE06' ] ])
 		description: 'Typed Start Event inside a normal Embedded Sub-Process (connected to sequence flows) must trigger SE06 error'
 ]
@@ -947,14 +948,14 @@ OPBPMNValidationComprehensiveRulesTest >> testLinkEventWithEmptyOrNilNameTrigger
 	results := controller validate: model.
 	self
 		assert:
-		(results selectErrors anySatisfy: [ :each | each objectReference == nilLink and: [ each messageText includesSubstring: 'IE05' ] ])
+		(results errors anySatisfy: [ :each | each objectReference == nilLink and: [ each messageText includesSubstring: 'IE05' ] ])
 		description: 'Link event with nil name must trigger IE05 error'.
 	self
-		assert: (results selectErrors anySatisfy: [ :each |
+		assert: (results errors anySatisfy: [ :each |
 				 each objectReference == blankThrow and: [ each messageText includesSubstring: 'IE05' ] ])
 		description: 'Link event with whitespace name must trigger IE05 error'.
 	self
-		deny: (results selectErrors anySatisfy: [ :each |
+		deny: (results errors anySatisfy: [ :each |
 					 ({
 						  laneThrow.
 						  laneCatch.
@@ -966,7 +967,7 @@ OPBPMNValidationComprehensiveRulesTest >> testLinkEventWithEmptyOrNilNameTrigger
 		                 name: 'Orphan';
 		                 type: OPBPMNNodeType LinkThrow;
 		                 yourself.
-	detachedResults := IE05LinkEventPairing validate: detachedThrow withModel: model.
+	detachedResults := OPBPMNIE05LinkEventPairing validate: detachedThrow inModel: model.
 	self
 		assert: (detachedResults anySatisfy: [ :each | each messageText includesSubstring: 'IE05' ])
 		description: 'Detached LinkThrow without owner must trigger IE05 error'
@@ -1009,16 +1010,16 @@ OPBPMNValidationComprehensiveRulesTest >> testLinkEventsPairingValidationRuleIE0
 
 	results := controller validate: model.
 	self
-		deny: (results selectErrors anySatisfy: [ :each |
+		deny: (results errors anySatisfy: [ :each |
 			(each objectReference == throwLinkA or: [ each objectReference == catchLinkA ])
 				and: [ each messageText includesSubstring: 'IE05' ] ])
 		description: 'Properly paired LinkThrow and Link catch events must not trigger IE05 error'.
 	self
-		assert: (results selectErrors anySatisfy: [ :each |
+		assert: (results errors anySatisfy: [ :each |
 			each objectReference == orphanThrow and: [ each messageText includesSubstring: 'IE05' ] ])
 		description: 'Unpaired LinkThrow event must trigger IE05 error'.
 	self
-		assert: (results selectErrors anySatisfy: [ :each |
+		assert: (results errors anySatisfy: [ :each |
 			each objectReference == throwDuplicate and: [ each messageText includesSubstring: 'IE05' ] ])
 		description: 'LinkThrow event with multiple matching Link catch events in the same scope must trigger IE05 error'
 ]
@@ -1038,8 +1039,8 @@ OPBPMNValidationComprehensiveRulesTest >> testManualTaskCanHaveIncomingAndOutgoi
 		addFlow: inMsg;
 		addFlow: outMsg.
 
-	results := (AC03MessageReceiveOther validate: manualTask withModel: model)
-	           , (AC04MessageSendOther validate: manualTask withModel: model).
+	results := (OPBPMNAC03MessageReceiveOther validate: manualTask inModel: model)
+	           , (OPBPMNAC04MessageSendOther validate: manualTask inModel: model).
 	self assertEmpty: results
 ]
 
@@ -1076,8 +1077,8 @@ OPBPMNValidationComprehensiveRulesTest >> testMergingExclusiveGatewayAndEventBas
 		addFlow: (OPBPMNFlowModel from: eventBasedGateway to: catch1);
 		addFlow: (OPBPMNFlowModel from: eventBasedGateway to: catch2).
 
-	resultsMerging := AN05LabelValidation validate: mergingExclusiveGateway withModel: model.
-	resultsEventBased := AN05LabelValidation validate: eventBasedGateway withModel: model.
+	resultsMerging := OPBPMNAN05LabelValidation validate: mergingExclusiveGateway inModel: model.
+	resultsEventBased := OPBPMNAN05LabelValidation validate: eventBasedGateway inModel: model.
 	self assertEmpty: resultsMerging.
 	self assertEmpty: resultsEventBased
 ]
@@ -1093,9 +1094,9 @@ OPBPMNValidationComprehensiveRulesTest >> testMessageEndEventWithAssociationStil
 	association source: endEvent.
 	association target: annotation.
 	endEvent addAssociation: association.
-	results := EE03MessageSend validate: endEvent withModel: model.
+	results := OPBPMNEE03MessageSend validate: endEvent inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: EE03MessageSend.
+	self assert: results first rule class identicalTo: OPBPMNEE03MessageSend.
 	self assert: results first objectReference identicalTo: endEvent.
 	self assert: results first severity equals: 'Warning'
 ]
@@ -1113,9 +1114,9 @@ OPBPMNValidationComprehensiveRulesTest >> testMessageFlowWithWhitespaceOrNilName
 		                     name: '   ';
 		                     yourself.
 	sendTask addFlow: msgFlowWhitespace.
-	results := AN04LabeledMessageFlow validate: sendTask withModel: model.
+	results := OPBPMNAN04LabeledMessageFlow validate: sendTask inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: AN04LabeledMessageFlow.
+	self assert: results first rule class identicalTo: OPBPMNAN04LabeledMessageFlow.
 	self assert: results first objectReference identicalTo: sendTask.
 	self assert: results first severity equals: 'Warning'
 ]
@@ -1131,9 +1132,9 @@ OPBPMNValidationComprehensiveRulesTest >> testMessageStartEventWithAssociationSt
 	association source: annotation.
 	association target: startEvent.
 	startEvent addAssociation: association.
-	results := SE03MessageReceive validate: startEvent withModel: model.
+	results := OPBPMNSE03MessageReceive validate: startEvent inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: SE03MessageReceive.
+	self assert: results first rule class identicalTo: OPBPMNSE03MessageReceive.
 	self assert: results first objectReference identicalTo: startEvent.
 	self assert: results first severity equals: 'Warning'
 ]
@@ -1167,14 +1168,14 @@ OPBPMNValidationComprehensiveRulesTest >> testMultipleThrowAndParallelMultipleEv
 		                      yourself.
 	parallelMultipleSE addFlow: (OPBPMNMessageFlowModel from: pool to: parallelMultipleSE).
 
-	resultsThrowValid := IE04MessageSendOther validate: multipleThrowIE withModel: model.
-	resultsCatchInvalid := IE04MessageSendOther validate: multipleCatchIE withModel: model.
-	resultsParallelIE := IE03MessageReceiveOther validate: parallelMultipleIE withModel: model.
-	resultsParallelSE := SE04MessageOther validate: parallelMultipleSE withModel: model.
+	resultsThrowValid := OPBPMNIE04MessageSendOther validate: multipleThrowIE inModel: model.
+	resultsCatchInvalid := OPBPMNIE04MessageSendOther validate: multipleCatchIE inModel: model.
+	resultsParallelIE := OPBPMNIE03MessageReceiveOther validate: parallelMultipleIE inModel: model.
+	resultsParallelSE := OPBPMNSE04MessageOther validate: parallelMultipleSE inModel: model.
 
 	self assertEmpty: resultsThrowValid.
 	self assert: resultsCatchInvalid size equals: 1.
-	self assert: resultsCatchInvalid first validation class identicalTo: IE04MessageSendOther.
+	self assert: resultsCatchInvalid first rule class identicalTo: OPBPMNIE04MessageSendOther.
 	self assert: resultsCatchInvalid first objectReference identicalTo: multipleCatchIE.
 	self assert: resultsCatchInvalid first severity equals: 'Error'.
 	self assertEmpty: resultsParallelIE.
@@ -1197,9 +1198,9 @@ OPBPMNValidationComprehensiveRulesTest >> testNodeWithMultipleConditionalFlowsAn
 	task
 		addFlow: condFlow1;
 		addFlow: condFlow2.
-	results := AN06OnlyConditionalFlow validate: task withModel: model.
+	results := OPBPMNAN06OnlyConditionalFlow validate: task inModel: model.
 	self assert: results size equals: 1.
-	self assert: results first validation class identicalTo: AN06OnlyConditionalFlow.
+	self assert: results first rule class identicalTo: OPBPMNAN06OnlyConditionalFlow.
 	self assert: results first objectReference identicalTo: task.
 	self assert: results first severity equals: 'Error'
 ]
@@ -1218,14 +1219,14 @@ OPBPMNValidationComprehensiveRulesTest >> testNonInterruptingCancelOrCompensatio
 		                type: OPBPMNNodeType CatchCompensation;
 		                isNonInterrupting: true;
 		                yourself.
-	cancelResults := BE05ErrorNonInterrupting validate: cancelBoundary withModel: model.
-	compResults := BE05ErrorNonInterrupting validate: compBoundary withModel: model.
+	cancelResults := OPBPMNBE05ErrorNonInterrupting validate: cancelBoundary inModel: model.
+	compResults := OPBPMNBE05ErrorNonInterrupting validate: compBoundary inModel: model.
 	self assert: cancelResults size equals: 1.
-	self assert: cancelResults first validation class identicalTo: BE05ErrorNonInterrupting.
+	self assert: cancelResults first rule class identicalTo: OPBPMNBE05ErrorNonInterrupting.
 	self assert: cancelResults first objectReference identicalTo: cancelBoundary.
 	self assert: cancelResults first severity equals: 'Error'.
 	self assert: compResults size equals: 1.
-	self assert: compResults first validation class identicalTo: BE05ErrorNonInterrupting.
+	self assert: compResults first rule class identicalTo: OPBPMNBE05ErrorNonInterrupting.
 	self assert: compResults first objectReference identicalTo: compBoundary.
 	self assert: compResults first severity equals: 'Error'
 ]
@@ -1251,7 +1252,7 @@ OPBPMNValidationComprehensiveRulesTest >> testNonInterruptingTimerBoundaryEventP
 
 	results := controller validate: model.
 	self
-		deny: (results selectErrors anySatisfy: [ :each | each messageText includesSubstring: 'BE05' ])
+		deny: (results errors anySatisfy: [ :each | each messageText includesSubstring: 'BE05' ])
 		description: 'Non-interrupting Timer boundary event must not trigger BE05'
 ]
 
@@ -1265,7 +1266,7 @@ OPBPMNValidationComprehensiveRulesTest >> testPR04AllInsidePoolTriggeredWhenActi
 	model add: pool; add: taskOutside.
 	results := controller validate: model.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'PR04' ])
+		assert: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'PR04' ])
 		description: 'Activity outside pool when pool is present must produce PR04 warning'
 ]
 
@@ -1281,7 +1282,7 @@ OPBPMNValidationComprehensiveRulesTest >> testPR04TriggeredWhenStartEventOrDataO
 	model add: pool; add: orphanDataObject.
 	results := controller validate: model.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'PR04' ])
+		assert: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'PR04' ])
 		description: 'Data object or flow node outside pool when pool is present must trigger PR04 warning'
 ]
 
@@ -1293,7 +1294,7 @@ OPBPMNValidationComprehensiveRulesTest >> testPR07WarnsWhenProcessMissingEndEven
 	model add: startEvent; add: task.
 	results := controller validate: model.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'PR07' ])
+		assert: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'PR07' ])
 		description: 'Process without end event must trigger PR07 warning'
 ]
 
@@ -1319,7 +1320,7 @@ OPBPMNValidationComprehensiveRulesTest >> testParallelAndEventBasedGatewayAllowL
 		addFlow: flow1;
 		addFlow: flow2.
 
-	results := GW05ParallelEventGatewayOutgoingFlows validate: parallelGateway withModel: model.
+	results := OPBPMNGW05ParallelEventGatewayOutgoingFlows validate: parallelGateway inModel: model.
 	self assertEmpty: results
 ]
 
@@ -1357,11 +1358,11 @@ OPBPMNValidationComprehensiveRulesTest >> testParallelGatewayWithDefaultOutgoing
 		addFlow: flowDefault;
 		addFlow: flowNormal.
 
-	resultsNilName := GW05ParallelEventGatewayOutgoingFlows validate: parallelWithNilName withModel: model.
-	resultsDefault := GW05ParallelEventGatewayOutgoingFlows validate: parallelWithDefault withModel: model.
+	resultsNilName := OPBPMNGW05ParallelEventGatewayOutgoingFlows validate: parallelWithNilName inModel: model.
+	resultsDefault := OPBPMNGW05ParallelEventGatewayOutgoingFlows validate: parallelWithDefault inModel: model.
 	self assertEmpty: resultsNilName.
 	self assert: resultsDefault size equals: 1.
-	self assert: resultsDefault first validation class identicalTo: GW05ParallelEventGatewayOutgoingFlows.
+	self assert: resultsDefault first rule class identicalTo: OPBPMNGW05ParallelEventGatewayOutgoingFlows.
 	self assert: resultsDefault first objectReference identicalTo: parallelWithDefault.
 	self assert: resultsDefault first severity equals: 'Error'
 ]
@@ -1379,7 +1380,7 @@ OPBPMNValidationComprehensiveRulesTest >> testPoolMissingTopLevelStartAndEndEven
 	model add: pool.
 	results := controller validate: model.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'PR07' ])
+		assert: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'PR07' ])
 		description: 'Pool without top-level start and end events must trigger PR07 even if an inner subprocess has start and end events'
 ]
 
@@ -1423,13 +1424,13 @@ OPBPMNValidationComprehensiveRulesTest >> testReceiveAndSendActivitiesWithMessag
 
 	results := controller validate: model.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'AC01' ])
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'AC01' ])
 		description: 'Receive task with incoming Message Flow must not trigger AC01'.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'AC02' ])
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'AC02' ])
 		description: 'Send task with outgoing Message Flow must not trigger AC02'.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each | each messageText includesSubstring: 'IE02' ])
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'IE02' ])
 		description: 'Send intermediate event with outgoing Message Flow must not trigger IE02'
 ]
 
@@ -1457,10 +1458,10 @@ OPBPMNValidationComprehensiveRulesTest >> testServiceAndUserTasksCanHaveIncoming
 		addFlow: inMsg2;
 		addFlow: outMsg2.
 
-	results := (AC03MessageReceiveOther validate: serviceTask withModel: model)
-	           , (AC04MessageSendOther validate: serviceTask withModel: model)
-	           , (AC03MessageReceiveOther validate: userTask withModel: model)
-	           , (AC04MessageSendOther validate: userTask withModel: model).
+	results := (OPBPMNAC03MessageReceiveOther validate: serviceTask inModel: model)
+	           , (OPBPMNAC04MessageSendOther validate: serviceTask inModel: model)
+	           , (OPBPMNAC03MessageReceiveOther validate: userTask inModel: model)
+	           , (OPBPMNAC04MessageSendOther validate: userTask inModel: model).
 	self assertEmpty: results
 ]
 
@@ -1487,7 +1488,7 @@ OPBPMNValidationComprehensiveRulesTest >> testSplittingExclusiveGatewayWithUnlab
 	results := controller validate: model.
 	self
 		assert:
-		(results selectWarnings anySatisfy: [ :each |
+		(results warnings anySatisfy: [ :each |
 			 each objectReference == gateway and: [ each messageText includesSubstring: 'GW07' ] ])
 		description: 'Splitting exclusive gateway with unlabeled non-Default outgoing flow must trigger GW07 warning'
 ]
@@ -1523,14 +1524,14 @@ OPBPMNValidationComprehensiveRulesTest >> testStartEventOrParallelGatewayCannotH
 		addFlow: gwDefaultFlow;
 		addFlow: gwNormalFlow.
 
-	startResults := AN03MaxOneDefaultFlow validate: startEvent withModel: model.
-	gwResults := AN03MaxOneDefaultFlow validate: parallelGateway withModel: model.
+	startResults := OPBPMNAN03MaxOneDefaultFlow validate: startEvent inModel: model.
+	gwResults := OPBPMNAN03MaxOneDefaultFlow validate: parallelGateway inModel: model.
 	self assert: startResults size equals: 1.
-	self assert: startResults first validation class identicalTo: AN03MaxOneDefaultFlow.
+	self assert: startResults first rule class identicalTo: OPBPMNAN03MaxOneDefaultFlow.
 	self assert: startResults first objectReference identicalTo: startEvent.
 	self assert: startResults first severity equals: 'Error'.
 	self assert: gwResults size equals: 1.
-	self assert: gwResults first validation class identicalTo: AN03MaxOneDefaultFlow.
+	self assert: gwResults first rule class identicalTo: OPBPMNAN03MaxOneDefaultFlow.
 	self assert: gwResults first objectReference identicalTo: parallelGateway.
 	self assert: gwResults first severity equals: 'Error'
 ]
@@ -1546,7 +1547,7 @@ OPBPMNValidationComprehensiveRulesTest >> testStartEventWithAssociationDoesNotTr
 	association source: annotation.
 	association target: startEvent.
 	startEvent addAssociation: association.
-	results := SE04MessageOther validate: startEvent withModel: model.
+	results := OPBPMNSE04MessageOther validate: startEvent inModel: model.
 	self assertEmpty: results
 ]
 
@@ -1567,14 +1568,14 @@ OPBPMNValidationComprehensiveRulesTest >> testSubProcessWithMultipleIncomingOrOu
 		addFlow: (OPBPMNFlowModel from: collapsedSubProcess to: t1);
 		addFlow: (OPBPMNFlowModel from: collapsedSubProcess to: t2).
 
-	resultsSub := AC05ActivityMergingFlows validate: subProcess withModel: model.
-	resultsCollapsed := AC05ActivityMergingFlows validate: collapsedSubProcess withModel: model.
+	resultsSub := OPBPMNAC05ActivityMergingFlows validate: subProcess inModel: model.
+	resultsCollapsed := OPBPMNAC05ActivityMergingFlows validate: collapsedSubProcess inModel: model.
 	self assert: resultsSub size equals: 1.
-	self assert: resultsSub first validation class identicalTo: AC05ActivityMergingFlows.
+	self assert: resultsSub first rule class identicalTo: OPBPMNAC05ActivityMergingFlows.
 	self assert: resultsSub first objectReference identicalTo: subProcess.
 	self assert: resultsSub first severity equals: 'Warning'.
 	self assert: resultsCollapsed size equals: 1.
-	self assert: resultsCollapsed first validation class identicalTo: AC05ActivityMergingFlows.
+	self assert: resultsCollapsed first rule class identicalTo: OPBPMNAC05ActivityMergingFlows.
 	self assert: resultsCollapsed first objectReference identicalTo: collapsedSubProcess.
 	self assert: resultsCollapsed first severity equals: 'Warning'
 ]
@@ -1605,30 +1606,33 @@ OPBPMNValidationComprehensiveRulesTest >> testUnconnectedDataObjectAndAnnotation
 
 	results := controller validate: model.
 	self
-		deny: (results selectWarnings anySatisfy: [ :each |
+		deny: (results warnings anySatisfy: [ :each |
 			(each objectReference == connectedData or: [ each objectReference == connectedAnnotation ])
 				and: [ each messageText includesSubstring: 'AN07' ] ])
 		description: 'Connected DataObject and Annotation must not trigger AN07 warning'.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each |
+		assert: (results warnings anySatisfy: [ :each |
 			each objectReference == unconnectedData and: [ each messageText includesSubstring: 'AN07' ] ])
 		description: 'Unconnected DataObject must trigger AN07 warning'.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each |
+		assert: (results warnings anySatisfy: [ :each |
 			each objectReference == unconnectedAnnotation and: [ each messageText includesSubstring: 'AN07' ] ])
 		description: 'Unconnected Annotation must trigger AN07 warning'
 ]
 
 { #category : 'tests - ui' }
-OPBPMNValidationComprehensiveRulesTest >> testValidationResultsUIHighlightModelAndFlowDoesNotCrash [
-	| project projectController diagramController task1 task2 flow results resultsUI |
+OPBPMNValidationComprehensiveRulesTest >> testValidationSessionHighlightModelAndFlowAndTaskRestoresLosslessly [
+
+	| project projectController diagramController task1 task2 flow session task1Shape |
 	project := OPProject new.
 	project addModel: model.
 	projectController := OPProjectController forProject: project.
 	diagramController := OPBPMNDiagramController new.
 	projectController addDiagramController: diagramController.
 	diagramController
-		canvasPresenter: (OPCanvasPresenter new canvas: RSCanvas new; yourself);
+		canvasPresenter: (OPCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself);
 		diagramElement: (OPOpenPonkDiagram forModelElement: model);
 		model: model.
 	task1 := OPBPMNActivityModel new name: 'T1'.
@@ -1636,26 +1640,34 @@ OPBPMNValidationComprehensiveRulesTest >> testValidationResultsUIHighlightModelA
 	flow := OPBPMNFlowModel from: task1 to: task2.
 	task1 addFlow: flow.
 	task2 addFlow: flow.
-	model add: task1; add: task2.
+	model
+		add: task1;
+		add: task2.
 	diagramController showAllElements.
-	results := controller validate: model.
-	resultsUI := OPBPMNValidationResultsUI createUIFor: results withControllers: diagramController.
-	resultsUI highlightElement: model.
-	resultsUI highlightElement: flow.
-	resultsUI highlightElement: task1.
-	self assert: resultsUI highlighted equals: task1
+	session := OPValidationSession diagramController: diagramController validator: controller.
+	session run.
+	session selectObject: model.
+	session selectObject: flow.
+	session selectObject: task1.
+	task1Shape := (diagramController controllerForModel: task1) roassalShape.
+	self assert: task1Shape borderColor equals: Color green.
+	session clearHighlights.
+	self assert: task1Shape borderColor equals: Color black
 ]
 
 { #category : 'tests - ui' }
-OPBPMNValidationComprehensiveRulesTest >> testValidationUIHighlightsPoolWithErrors [
-	| project projectController diagramController pool poolController results |
+OPBPMNValidationComprehensiveRulesTest >> testValidationSessionHighlightsPoolWithErrorsLosslessly [
+
+	| project projectController diagramController pool poolController session |
 	project := OPProject new.
 	project addModel: model.
 	projectController := OPProjectController forProject: project.
 	diagramController := OPBPMNDiagramController new.
 	projectController addDiagramController: diagramController.
 	diagramController
-		canvasPresenter: (OPCanvasPresenter new canvas: RSCanvas new; yourself);
+		canvasPresenter: (OPCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself);
 		diagramElement: (OPOpenPonkDiagram forModelElement: model);
 		model: model.
 	pool := OPBPMNPoolModel new name: 'Invalid WhiteBox'.
@@ -1664,11 +1676,12 @@ OPBPMNValidationComprehensiveRulesTest >> testValidationUIHighlightsPoolWithErro
 	model add: pool.
 	diagramController showAllElements.
 	poolController := diagramController controllerForModel: pool.
-	results := controller validate: model.
-	OPBPMNValidationUI updateValidatedElementStyle: results using: poolController.
-	self
-		assert: poolController diagramElement borderColor
-		equals: Color red
+	session := OPValidationSession diagramController: diagramController validator: controller.
+	session run.
+	self assert: poolController roassalShape borderColor equals: Color red.
+	self assert: poolController diagramElement localStyle identicalTo: nil.
+	session clearHighlights.
+	self assert: poolController roassalShape borderColor equals: Color black
 ]
 
 { #category : 'tests - process' }
@@ -1688,7 +1701,7 @@ OPBPMNValidationComprehensiveRulesTest >> testWhiteBoxPoolMissingActivityTrigger
 	model add: completePool; add: emptyProcessPool.
 	results := controller validate: model.
 	self
-		assert: (results selectErrors anySatisfy: [ :each |
+		assert: (results errors anySatisfy: [ :each |
 			(each messageText includesSubstring: 'PR02') and: [
 				each objectReference == emptyProcessPool or: [ each objectReference == model ] ] ])
 		description: 'White-box pool without any activity must trigger PR02 error even when another pool has an activity'
@@ -1710,7 +1723,7 @@ OPBPMNValidationComprehensiveRulesTest >> testWhiteBoxPoolMissingStartOrEndEvent
 	model add: completePool; add: incompletePool.
 	results := controller validate: model.
 	self
-		assert: (results selectWarnings anySatisfy: [ :each |
+		assert: (results warnings anySatisfy: [ :each |
 			(each messageText includesSubstring: 'PR07') and: [
 				each objectReference == incompletePool or: [ each objectReference == model ] ] ])
 		description: 'White-box pool missing start and end events must trigger PR07 warning even when another pool has them'
@@ -1727,7 +1740,7 @@ OPBPMNValidationComprehensiveRulesTest >> testWhiteBoxPoolWithAssociationDoesNot
 	association source: annotation.
 	association target: pool.
 	pool addAssociation: association.
-	results := PR05BlackBoxIncomingMessage validate: pool withModel: model.
+	results := OPBPMNPR05BlackBoxIncomingMessage validate: pool inModel: model.
 	self assertEmpty: results
 ]
 
@@ -1742,7 +1755,7 @@ OPBPMNValidationComprehensiveRulesTest >> testWhiteBoxPoolWithAssociationDoesNot
 	association source: pool.
 	association target: annotation.
 	pool addAssociation: association.
-	results := PR06BlackBoxOutgoingMessage validate: pool withModel: model.
+	results := OPBPMNPR06BlackBoxOutgoingMessage validate: pool inModel: model.
 	self assertEmpty: results
 ]
 
@@ -1764,7 +1777,7 @@ OPBPMNValidationComprehensiveRulesTest >> testWhiteBoxPoolWithIncomingMessageFlo
 
 	results := controller validate: model.
 	self
-		assert: (results selectErrors anySatisfy: [ :each |
+		assert: (results errors anySatisfy: [ :each |
 				 each objectReference == whiteBoxPool and: [ each messageText includesSubstring: 'PR05' ] ])
 		description: 'White-box pool with incoming Message Flow must trigger PR05 error'
 ]

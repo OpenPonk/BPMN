@@ -4,32 +4,19 @@ I am a unit test class verifying the AN05LabelValidation validation rule. I ensu
 Class {
 	#name : 'OPBPMNAN05ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAN05ValidationTest >> getTestedClass [
-	^ AN05LabelValidation.
+{ #category : 'running' }
+OPBPMNAN05ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNSemanticNodeModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAN05ValidationTest >> getValidatedClass [
-	^ OPBPMNSemanticNodeModel.
-]
+{ #category : 'running' }
+OPBPMNAN05ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAN05ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN05ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN05ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAN05LabelValidation
 ]

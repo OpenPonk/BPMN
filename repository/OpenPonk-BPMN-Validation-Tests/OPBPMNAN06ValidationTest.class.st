@@ -4,32 +4,19 @@ I am a unit test class verifying the AN06OnlyConditionalFlow validation rule. I 
 Class {
 	#name : 'OPBPMNAN06ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAN06ValidationTest >> getTestedClass [
-	^ AN06OnlyConditionalFlow.
+{ #category : 'running' }
+OPBPMNAN06ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNFlowNodeModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAN06ValidationTest >> getValidatedClass [
-	^ OPBPMNFlowNodeModel.
-]
+{ #category : 'running' }
+OPBPMNAN06ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAN06ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN06ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN06ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAN06OnlyConditionalFlow
 ]

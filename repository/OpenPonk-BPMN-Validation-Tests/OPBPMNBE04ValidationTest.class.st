@@ -4,32 +4,19 @@ I am a unit test class verifying the BE04BoundaryEscalationSibling validation ru
 Class {
 	#name : 'OPBPMNBE04ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNBE04ValidationTest >> getTestedClass [
-	^ BE04BoundaryEscalationSibling.
+{ #category : 'running' }
+OPBPMNBE04ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNBoundaryEventModel
 ]
 
-{ #category : 'constants' }
-OPBPMNBE04ValidationTest >> getValidatedClass [
-	^ OPBPMNBoundaryEventModel.
-]
+{ #category : 'running' }
+OPBPMNBE04ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNBE04ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNBE04ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNBE04ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNBE04BoundaryEscalationSibling
 ]

@@ -1,5 +1,5 @@
 "
-Simulation GUI presenter for BPMN diagrams. Uses OPSimulationGUI controls, embedded configuration sidebar for branching gateways, and OPSimulationHighlighter stroke overlays to display active BPMN token counts without mutating persistent diagram element styles.
+Simulation GUI presenter for BPMN diagrams. Uses OPSimulationGUI controls, embedded configuration sidebar for branching gateways, and OPDiagramHighlighter stroke overlays to display active BPMN token counts without mutating persistent diagram element styles.
 "
 Class {
 	#name : 'OPBPMNSimulationGUI',

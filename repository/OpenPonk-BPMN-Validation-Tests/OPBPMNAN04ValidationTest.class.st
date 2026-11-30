@@ -4,32 +4,19 @@ I am a unit test class verifying the AN04LabeledMessageFlow validation rule. I e
 Class {
 	#name : 'OPBPMNAN04ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAN04ValidationTest >> getTestedClass [
-	^ AN04LabeledMessageFlow.
+{ #category : 'running' }
+OPBPMNAN04ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNSemanticNodeModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAN04ValidationTest >> getValidatedClass [
-	^ OPBPMNSemanticNodeModel.
-]
+{ #category : 'running' }
+OPBPMNAN04ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAN04ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN04ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAN04ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAN04LabeledMessageFlow
 ]

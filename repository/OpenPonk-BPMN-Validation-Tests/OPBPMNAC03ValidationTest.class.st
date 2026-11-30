@@ -4,32 +4,19 @@ I am a unit test class verifying the AC03MessageReceiveOther validation rule. I 
 Class {
 	#name : 'OPBPMNAC03ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAC03ValidationTest >> getTestedClass [
-	^ AC03MessageReceiveOther 
+{ #category : 'running' }
+OPBPMNAC03ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNActivityModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAC03ValidationTest >> getValidatedClass [
-	^ OPBPMNActivityModel.
-]
+{ #category : 'running' }
+OPBPMNAC03ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAC03ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC03ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC03ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAC03MessageReceiveOther
 ]

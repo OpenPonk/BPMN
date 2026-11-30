@@ -3,10 +3,10 @@ A model command that validates BPMN workflow structural rules and highlights syn
 "
 Class {
 	#name : 'OPBPMNValidateModelCommand',
-	#superclass : 'OPBPMNCommand',
-	#category : 'OpenPonk-BPMN-Validation-UI',
+	#superclass : 'OPValidateModelCommand',
+	#category : 'OpenPonk-BPMN-Validation-Commands',
 	#package : 'OpenPonk-BPMN-Validation',
-	#tag : 'UI'
+	#tag : 'Commands'
 }
 
 { #category : 'activation' }
@@ -19,15 +19,7 @@ OPBPMNValidateModelCommand class >> modelMenuActivation [
 ]
 
 { #category : 'accessing' }
-OPBPMNValidateModelCommand >> defaultMenuItemName [
-	"Answers the display name of the validate model command."
-	^ 'Validate model'
-]
+OPBPMNValidateModelCommand >> validator [
 
-{ #category : 'execution' }
-OPBPMNValidateModelCommand >> execute [
-	"Validates the BPMN model and updates visual validation highlights in the diagram."
-	OPBPMNValidationUI
-		updateValidatedElements: (OPBPMNValidationController new validate: self model)
-		using: self diagramController
+	^ OPBPMNModelValidator new
 ]

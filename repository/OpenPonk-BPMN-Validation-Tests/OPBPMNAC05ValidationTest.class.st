@@ -4,32 +4,19 @@ I am a unit test class verifying the AC05ActivityMergingFlows validation rule. I
 Class {
 	#name : 'OPBPMNAC05ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAC05ValidationTest >> getTestedClass [
-	^ AC05ActivityMergingFlows 
+{ #category : 'running' }
+OPBPMNAC05ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNActivityModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAC05ValidationTest >> getValidatedClass [
-	^ OPBPMNActivityModel.
-]
+{ #category : 'running' }
+OPBPMNAC05ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAC05ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC05ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC05ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAC05ActivityMergingFlows
 ]

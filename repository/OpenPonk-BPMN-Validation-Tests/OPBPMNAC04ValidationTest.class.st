@@ -4,32 +4,19 @@ I am a unit test class verifying the AC04MessageSendOther validation rule. I ens
 Class {
 	#name : 'OPBPMNAC04ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAC04ValidationTest >> getTestedClass [
-	^ AC04MessageSendOther 
+{ #category : 'running' }
+OPBPMNAC04ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNActivityModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAC04ValidationTest >> getValidatedClass [
-	^ OPBPMNActivityModel.
-]
+{ #category : 'running' }
+OPBPMNAC04ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAC04ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC04ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC04ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAC04MessageSendOther
 ]

@@ -4,32 +4,19 @@ I am a unit test class verifying the AC02MessageSend validation rule. I ensure i
 Class {
 	#name : 'OPBPMNAC02ValidationTest',
 	#superclass : 'OPBPMNAbstractValidationTest',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAC02ValidationTest >> getTestedClass [
-	^ AC02MessageSend.
+{ #category : 'running' }
+OPBPMNAC02ValidationTest >> expectedTargetClass [
+
+	^ OPBPMNActivityModel
 ]
 
-{ #category : 'constants' }
-OPBPMNAC02ValidationTest >> getValidatedClass [
-	^ OPBPMNActivityModel.
-]
+{ #category : 'running' }
+OPBPMNAC02ValidationTest >> ruleClass [
 
-{ #category : 'constants' }
-OPBPMNAC02ValidationTest >> testCanValidate [
-	self canValidateTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC02ValidationTest >> testNew [
-	self newTest.
-]
-
-{ #category : 'constants' }
-OPBPMNAC02ValidationTest >> testValidatedClass [
-	self validatedClassTest.
+	^ OPBPMNAC02MessageSend
 ]

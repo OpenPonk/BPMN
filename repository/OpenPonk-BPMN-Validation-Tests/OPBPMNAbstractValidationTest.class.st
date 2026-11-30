@@ -3,54 +3,40 @@ I am an abstract base test class for verifying specific BPMN validation rules. I
 "
 Class {
 	#name : 'OPBPMNAbstractValidationTest',
-	#superclass : 'TestCase',
-	#category : 'OpenPonk-BPMN-Validation-Tests-Validation-Classes',
+	#superclass : 'OPAbstractValidationRuleTest',
+	#category : 'OpenPonk-BPMN-Validation-Tests-Rules',
 	#package : 'OpenPonk-BPMN-Validation-Tests',
-	#tag : 'Validation-Classes'
+	#tag : 'Rules'
 }
 
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> canValidateTest [
+{ #category : 'testing' }
+OPBPMNAbstractValidationTest class >> isAbstract [
+
+	^ self == OPBPMNAbstractValidationTest
+]
+
+{ #category : 'running' }
+OPBPMNAbstractValidationTest >> expectedTargetClass [
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'running' }
+OPBPMNAbstractValidationTest >> targetInstance [
+
+	^ self expectedTargetClass new
+]
+
+{ #category : 'tests' }
+OPBPMNAbstractValidationTest >> testCanValidateAcceptsTargetInstance [
 
 	self
-		deny: (self getTestedClass canValidate: self getNotValidatedClassInstance)
-		description: 'Validation rule must reject unsupported model class'.
-	self
-		assert: (self getTestedClass canValidate: self getValidatedClassInstance)
-		description: 'Validation rule must accept its target model class'
+		assert: (self ruleClass canValidate: self targetInstance)
+		description: 'BPMN validation rule must accept an instance of its target model class'
 ]
 
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> getNotValidatedClass [
-	^ Object.
-]
+{ #category : 'tests' }
+OPBPMNAbstractValidationTest >> testTargetClassMatchesExpected [
 
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> getNotValidatedClassInstance [
-	^ self getNotValidatedClass new.
-]
-
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> getTestedClass [
-	self subclassResponsibility.
-]
-
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> getValidatedClass [
-	self subclassResponsibility.
-]
-
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> getValidatedClassInstance [
-	^ self getValidatedClass new.
-]
-
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> newTest [
-	self should: [ self getTestedClass new. ] raise: ShouldNotImplement.
-]
-
-{ #category : 'constants' }
-OPBPMNAbstractValidationTest >> validatedClassTest [
-	self assert: self getTestedClass validateClass equals: self getValidatedClass.
+	self assert: self ruleClass targetClass identicalTo: self expectedTargetClass
 ]

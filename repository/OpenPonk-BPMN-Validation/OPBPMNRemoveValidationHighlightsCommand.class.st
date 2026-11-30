@@ -3,10 +3,10 @@ A model command that clears all visual validation error markers from the active 
 "
 Class {
 	#name : 'OPBPMNRemoveValidationHighlightsCommand',
-	#superclass : 'OPBPMNCommand',
-	#category : 'OpenPonk-BPMN-Validation-UI',
+	#superclass : 'OPRemoveValidationHighlightsCommand',
+	#category : 'OpenPonk-BPMN-Validation-Commands',
 	#package : 'OpenPonk-BPMN-Validation',
-	#tag : 'UI'
+	#tag : 'Commands'
 }
 
 { #category : 'activation' }
@@ -16,16 +16,4 @@ OPBPMNRemoveValidationHighlightsCommand class >> modelMenuActivation [
 		byItemOf: OPBPMNValidationMenuGroup
 		order: 20
 		for: OPEditor
-]
-
-{ #category : 'accessing' }
-OPBPMNRemoveValidationHighlightsCommand >> defaultMenuItemName [
-	"Answers the display name of the remove highlights command."
-	^ 'Remove highlights'
-]
-
-{ #category : 'execution' }
-OPBPMNRemoveValidationHighlightsCommand >> execute [
-	"Removes all visual validation highlights from diagram elements."
-	OPBPMNValidationUI removeHighlightsFromElementsIn: self diagramController
 ]
