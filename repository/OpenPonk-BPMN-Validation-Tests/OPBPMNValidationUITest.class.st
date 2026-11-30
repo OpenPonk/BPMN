@@ -128,6 +128,23 @@ OPBPMNValidationUITest >> testValidateModelCommandOpensResultsGUIAndAppliesLossl
 ]
 
 { #category : 'tests' }
+OPBPMNValidationUITest >> testValidationCommandsAreExecutableOnlyInBPMNEditor [
+
+	| bpmnContext otherNotationContext |
+	bpmnContext := CmdSimpleToolContext for: (OPEditor on: OPBPMNPlugin new).
+	otherNotationContext := CmdSimpleToolContext for: (OPEditor on: OPTestPlugin new).
+	{
+		OPBPMNValidateModelCommand.
+		OPBPMNRemoveValidationHighlightsCommand } do: [ :eachCommandClass |
+			self
+				assert: (eachCommandClass canBeExecutedInContext: bpmnContext)
+				description: [ '{1} must be offered in the Model menu of a BPMN editor' format: { eachCommandClass name } ].
+			self
+				deny: (eachCommandClass canBeExecutedInContext: otherNotationContext)
+				description: [ '{1} must not be offered in the Model menu of other notations' format: { eachCommandClass name } ] ]
+]
+
+{ #category : 'tests' }
 OPBPMNValidationUITest >> testValidationMenuGroupProperties [
 
 	| menuGroup |

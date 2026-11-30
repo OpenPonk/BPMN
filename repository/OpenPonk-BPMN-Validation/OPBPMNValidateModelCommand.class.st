@@ -9,6 +9,13 @@ Class {
 	#tag : 'Commands'
 }
 
+{ #category : 'testing' }
+OPBPMNValidateModelCommand class >> canBeExecutedInEditor: anEditor [
+	"Answers true only for editors of the BPMN plugin."
+
+	^ anEditor plugin isKindOf: OPBPMNPlugin
+]
+
 { #category : 'activation' }
 OPBPMNValidateModelCommand class >> modelMenuActivation [
 	<classAnnotation>
