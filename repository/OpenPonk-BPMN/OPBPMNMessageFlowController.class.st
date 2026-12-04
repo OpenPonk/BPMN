@@ -21,6 +21,19 @@ OPBPMNMessageFlowController class >> viewModelClass [
 ]
 
 { #category : 'connecting' }
+OPBPMNMessageFlowController >> canBeSourceFor: aController [
+
+	^ aController isKindOf: OPBPMNAssociationController
+]
+
+{ #category : 'connecting' }
+OPBPMNMessageFlowController >> canBeTargetFor: aController [
+
+	(aController isKindOf: OPBPMNAssociationController) ifFalse: [ ^ false ].
+	^ aController canConnectTo: self
+]
+
+{ #category : 'connecting' }
 OPBPMNMessageFlowController >> canConnectSource: aSourceController toTarget: aTargetController [
 
 	| sourcePool targetPool |

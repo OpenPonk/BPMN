@@ -36,8 +36,8 @@ OPBPMNAssociationShape >> renderBasicShape [
 		  controlPointsController: OPRSDraggableCPController new;
 		  addInteraction: OPRSDraggableControlPoints;
 		  color: Color black;
-		  from: self source roassalShape;
-		  to: self target roassalShape;
+		  from: self sourceRoassalShape;
+		  to: self targetRoassalShape;
 		  yourself
 ]
 

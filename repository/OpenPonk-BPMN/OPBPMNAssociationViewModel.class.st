@@ -44,6 +44,13 @@ OPBPMNAssociationViewModel >> buildEditorForm: aForm [
 ]
 
 { #category : 'accessing' }
+OPBPMNAssociationViewModel >> creationPriority [
+	"Associations may attach to flows (priority 20) as well as nodes (priority 10)."
+
+	^ 30
+]
+
+{ #category : 'accessing' }
 OPBPMNAssociationViewModel >> icon [ ^ OPBPMNIcons accessLink16Icon
 ]
 

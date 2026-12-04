@@ -208,6 +208,22 @@ OPBPMNViewModelFormTest >> testAssociationViewModelBindsAssociationDirection [
 ]
 
 { #category : 'tests' }
+OPBPMNViewModelFormTest >> testAssociationViewModelCreationPriorityExceedsFlows [
+
+	| flowViewModel messageFlowViewModel associationViewModel |
+	flowViewModel := OPBPMNFlowViewModel new.
+	messageFlowViewModel := OPBPMNMessageFlowViewModel new.
+	associationViewModel := OPBPMNAssociationViewModel new.
+
+	self
+		assert: associationViewModel creationPriority > flowViewModel creationPriority
+		description: 'Association ViewModel priority must be higher than sequence flow priority'.
+	self
+		assert: associationViewModel creationPriority > messageFlowViewModel creationPriority
+		description: 'Association ViewModel priority must be higher than message flow priority'
+]
+
+{ #category : 'tests' }
 OPBPMNViewModelFormTest >> testBoundaryEventViewModelBindsTypeAndIsNonInterrupting [
 
 	| model viewModel form |
@@ -451,6 +467,85 @@ OPBPMNViewModelFormTest >> testSemanticNodeViewModelsProvideTypeIconsWithoutMode
 					self deny: icon extent equals: 0 @ 0.
 					self assert: icon depth equals: 32.
 					self assert: icon bits equals: expectedIcon bits ] ]
+]
+
+{ #category : 'tests' }
+OPBPMNViewModelFormTest >> testSingleOwnerChildrenModelsForFlowAndNodeAssociations [
+
+	| project projectController registry bpmnModel poolModel laneModel sourceTask targetTask annotationModel dataObjectModel flowModel annotationToFlow flowToAnnotation dataObjectToFlow flowToDataObject laneToAnnotation rootViewModel flowViewModel annotationViewModel dataObjectViewModel laneViewModel allChildren |
+	bpmnModel := OPBPMNModel named: 'Tree Ownership'.
+	poolModel := OPBPMNPoolModel new name: 'Pool'.
+	laneModel := OPBPMNLaneModel new name: 'Lane'.
+	sourceTask := OPBPMNActivityModel new name: 'Task A'.
+	targetTask := OPBPMNActivityModel new name: 'Task B'.
+	annotationModel := OPBPMNAnnotationModel new text: 'Note'.
+	dataObjectModel := OPBPMNDataObjectModel new name: 'Order'.
+	bpmnModel add: poolModel.
+	poolModel addLane: laneModel.
+	laneModel
+		add: sourceTask;
+		add: targetTask;
+		add: annotationModel;
+		add: dataObjectModel.
+	flowModel := OPBPMNFlowModel from: sourceTask to: targetTask.
+	sourceTask addFlow: flowModel.
+	targetTask addFlow: flowModel.
+
+	annotationToFlow := OPBPMNAssociationModel from: annotationModel to: flowModel.
+	annotationModel addAssociation: annotationToFlow.
+	flowModel addAssociation: annotationToFlow.
+
+	flowToAnnotation := OPBPMNAssociationModel from: flowModel to: annotationModel.
+	flowModel addAssociation: flowToAnnotation.
+	annotationModel addAssociation: flowToAnnotation.
+
+	dataObjectToFlow := OPBPMNAssociationModel from: dataObjectModel to: flowModel.
+	dataObjectModel addAssociation: dataObjectToFlow.
+	flowModel addAssociation: dataObjectToFlow.
+
+	flowToDataObject := OPBPMNAssociationModel from: flowModel to: dataObjectModel.
+	flowModel addAssociation: flowToDataObject.
+	dataObjectModel addAssociation: flowToDataObject.
+
+	laneToAnnotation := OPBPMNAssociationModel from: laneModel to: annotationModel.
+	laneModel addAssociation: laneToAnnotation.
+	annotationModel addAssociation: laneToAnnotation.
+
+	project := OPProject named: 'BPMNOwnership'.
+	project addModel: bpmnModel.
+	projectController := OPProjectController forProject: project.
+	registry := projectController viewModelRegistry.
+
+	rootViewModel := registry viewModelFor: bpmnModel.
+	flowViewModel := registry viewModelFor: flowModel.
+	annotationViewModel := registry viewModelFor: annotationModel.
+	dataObjectViewModel := registry viewModelFor: dataObjectModel.
+	laneViewModel := registry viewModelFor: laneModel.
+
+	self assertCollection: annotationViewModel childrenModels hasSameElements: { annotationToFlow }.
+	self assertCollection: flowViewModel childrenModels hasSameElements: {
+			flowToAnnotation.
+			flowToDataObject }.
+	self assertCollection: dataObjectViewModel childrenModels hasSameElements: { dataObjectToFlow }.
+	self assertCollection: laneViewModel childrenModels includesAll: { laneToAnnotation }.
+	self denyCollection: annotationViewModel childrenModels includesAny: {
+			flowToAnnotation.
+			laneToAnnotation }.
+
+	self assert: (registry viewModelFor: annotationToFlow) parentViewModel identicalTo: annotationViewModel.
+	self assert: (registry viewModelFor: flowToAnnotation) parentViewModel identicalTo: flowViewModel.
+	self assert: (registry viewModelFor: dataObjectToFlow) parentViewModel identicalTo: dataObjectViewModel.
+	self assert: (registry viewModelFor: flowToDataObject) parentViewModel identicalTo: flowViewModel.
+	self assert: (registry viewModelFor: laneToAnnotation) parentViewModel identicalTo: laneViewModel.
+
+	allChildren := rootViewModel allChildrenModels.
+	self assertCollection: allChildren includesAll: {
+			annotationToFlow.
+			flowToAnnotation.
+			dataObjectToFlow.
+			flowToDataObject.
+			laneToAnnotation }.
+	self assert: allChildren asIdentitySet size equals: allChildren size
 ]
 
 { #category : 'tests' }

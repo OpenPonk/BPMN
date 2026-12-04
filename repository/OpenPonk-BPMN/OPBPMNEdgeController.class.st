@@ -25,15 +25,17 @@ OPBPMNEdgeController >> canConnectTo: aTargetController [
 
 { #category : 'private' }
 OPBPMNEdgeController >> enclosingSubProcessOf: aModelElement [
+
 	| currentOwner |
+	(aModelElement isKindOf: OPBPMNAbstractFlowModel) ifTrue: [
+		^ aModelElement source ifNotNil: [ :sourceModel | self enclosingSubProcessOf: sourceModel ] ].
 	(aModelElement isKindOf: OPBPMNBoundaryEventModel) ifTrue: [
-		^ aModelElement owner ifNotNil: [ :hostModel |
-			self enclosingSubProcessOf: hostModel ] ].
+		^ aModelElement owner ifNotNil: [ :hostModel | self enclosingSubProcessOf: hostModel ] ].
 	currentOwner := aModelElement owner.
 	[ currentOwner isNotNil ] whileTrue: [
-		(currentOwner isKindOf: OPBPMNSubProcessModel) ifTrue: [ ^ currentOwner ].
-		(currentOwner isKindOf: OPBPMNPoolModel) ifTrue: [ ^ nil ].
-		(currentOwner isKindOf: OPBPMNModel) ifTrue: [ ^ nil ].
-		currentOwner := currentOwner owner ].
+			(currentOwner isKindOf: OPBPMNSubProcessModel) ifTrue: [ ^ currentOwner ].
+			(currentOwner isKindOf: OPBPMNPoolModel) ifTrue: [ ^ nil ].
+			(currentOwner isKindOf: OPBPMNModel) ifTrue: [ ^ nil ].
+			currentOwner := currentOwner owner ].
 	^ nil
 ]

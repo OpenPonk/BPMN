@@ -272,39 +272,40 @@ OPBPMNLayouter >> layoutPoolWithLanes: aPoolShape shapes: aCollectionOfLaneShape
 
 { #category : 'layouts' }
 OPBPMNLayouter >> layoutSecondaryShapes: aCollectionOfSecondaryShapes [
-	"Positions annotations above and data objects below their associated flow nodes."
+	"Positions annotations above and data objects below their associated flow nodes or sequence flows."
 
 	aCollectionOfSecondaryShapes do: [ :eachSecondaryShape |
 			(eachSecondaryShape model isKindOf: OPBPMNAnnotationShape) ifTrue: [
-					| associationController |
-					associationController := diagramController controllers
-						                         detect: [ :eachController |
-								                         (eachController isKindOf: OPBPMNAssociationController) and: [
-									                         eachController source roassalShape == eachSecondaryShape or: [
-										                         eachController target roassalShape == eachSecondaryShape ] ] ]
-						                         ifNone: [ nil ].
-					associationController ifNotNil: [
-							| targetNodeShape offsetY |
-							targetNodeShape := associationController source roassalShape == eachSecondaryShape
-								                   ifTrue: [ associationController target roassalShape ]
-								                   ifFalse: [ associationController source roassalShape ].
-							offsetY := targetNodeShape height / 2 + (eachSecondaryShape height / 2) + 25.
-							eachSecondaryShape translateTo: targetNodeShape position x @ (targetNodeShape position y - offsetY) ] ].
+					diagramController controllers
+						detect: [ :eachController |
+								(eachController isKindOf: OPBPMNAssociationController) and: [
+									eachController source roassalShape == eachSecondaryShape or: [ eachController target roassalShape == eachSecondaryShape ] ] ]
+						ifFound: [ :associationController |
+								self
+									positionSecondaryShape: eachSecondaryShape
+									relativeToController: (self oppositeEndpointControllerOf: associationController fromShape: eachSecondaryShape)
+									above: true ] ].
 			(eachSecondaryShape model isKindOf: OPBPMNDataObjectShape) ifTrue: [
-					| dataFlowController |
-					dataFlowController := diagramController controllers
-						                      detect: [ :eachController |
-								                      (eachController isKindOf: OPBPMNDataFlowController) and: [
-									                      eachController source roassalShape == eachSecondaryShape or: [
-										                      eachController target roassalShape == eachSecondaryShape ] ] ]
-						                      ifNone: [ nil ].
-					dataFlowController ifNotNil: [
-							| targetNodeShape offsetY |
-							targetNodeShape := dataFlowController source roassalShape == eachSecondaryShape
-								                   ifTrue: [ dataFlowController target roassalShape ]
-								                   ifFalse: [ dataFlowController source roassalShape ].
-							offsetY := targetNodeShape height / 2 + (eachSecondaryShape height / 2) + 25.
-							eachSecondaryShape translateTo: targetNodeShape position x @ (targetNodeShape position y + offsetY) ] ] ]
+					| anchorConnectionController |
+					anchorConnectionController := diagramController controllers
+						                              detect: [ :eachController |
+								                              (eachController isKindOf: OPBPMNDataFlowController) and: [
+									                              eachController source roassalShape == eachSecondaryShape or: [
+										                              eachController target roassalShape == eachSecondaryShape ] ] ]
+						                              ifNone: [
+								                              diagramController controllers
+									                              detect: [ :eachController |
+											                              (eachController isKindOf: OPBPMNAssociationController) and: [
+													                              (eachController source roassalShape == eachSecondaryShape or: [
+														                               eachController target roassalShape == eachSecondaryShape ]) and: [
+														                              (self oppositeEndpointControllerOf: eachController fromShape: eachSecondaryShape)
+															                              isKindOf: OPBPMNFlowController ] ] ]
+									                              ifNone: [ nil ] ].
+					anchorConnectionController ifNotNil: [
+							self
+								positionSecondaryShape: eachSecondaryShape
+								relativeToController: (self oppositeEndpointControllerOf: anchorConnectionController fromShape: eachSecondaryShape)
+								above: false ] ] ]
 ]
 
 { #category : 'layouts' }
@@ -320,6 +321,31 @@ OPBPMNLayouter >> layoutSubProcessContent: aSubProcessShape shapes: directShapes
 							verticalGap: 35;
 							on: directShapes.
 						directShapes translateTo: 0 @ 0 ] ]
+]
+
+{ #category : 'private' }
+OPBPMNLayouter >> oppositeEndpointControllerOf: aRelationshipController fromShape: aRoassalShape [
+
+	^ aRelationshipController source roassalShape == aRoassalShape
+		  ifTrue: [ aRelationshipController target ]
+		  ifFalse: [ aRelationshipController source ]
+]
+
+{ #category : 'private' }
+OPBPMNLayouter >> positionSecondaryShape: aSecondaryShape relativeToController: aTargetController above: aBoolean [
+
+	| anchorPoint anchorHalfHeight offsetY |
+	aTargetController diagramElement isEdge
+		ifTrue: [
+				anchorPoint := OPRSEdgeEndpointAnchor pointOn: aTargetController roassalShape atBalance: 0.5.
+				anchorHalfHeight := 0 ]
+		ifFalse: [
+				anchorPoint := aTargetController roassalShape position.
+				anchorHalfHeight := aTargetController roassalShape height / 2 ].
+	offsetY := anchorHalfHeight + (aSecondaryShape height / 2) + 25.
+	aSecondaryShape translateTo: anchorPoint x @ (aBoolean
+			 ifTrue: [ anchorPoint y - offsetY ]
+			 ifFalse: [ anchorPoint y + offsetY ])
 ]
 
 { #category : 'processing' }

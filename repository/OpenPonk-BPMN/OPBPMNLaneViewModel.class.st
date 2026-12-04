@@ -53,6 +53,12 @@ OPBPMNLaneViewModel >> captureLanePosition [
 ]
 
 { #category : 'accessing' }
+OPBPMNLaneViewModel >> childrenModels [
+
+	^ super childrenModels , self model outgoing asArray
+]
+
+{ #category : 'accessing' }
 OPBPMNLaneViewModel >> dependentElements [
 	(self model pool isNotNil and: [ self model pool lanes size = 1 ])
 		ifTrue: [ ^ self model relatedElements asArray ].

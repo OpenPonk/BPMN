@@ -15,6 +15,12 @@ OPBPMNFlowControllerTest class >> diagramElementClass [
 	^ OPBPMNFlowShape 
 ]
 
+{ #category : 'hooks' }
+OPBPMNFlowControllerTest >> canBeAssociationSource [
+
+	^ true
+]
+
 { #category : 'constants' }
 OPBPMNFlowControllerTest >> controllerClass [
 	^ OPBPMNFlowController

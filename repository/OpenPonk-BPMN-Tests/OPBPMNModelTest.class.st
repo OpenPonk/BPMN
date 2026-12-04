@@ -60,6 +60,89 @@ OPBPMNModelTest >> testAddAndRemoveFlowAreIdempotent [
 ]
 
 { #category : 'tests' }
+OPBPMNModelTest >> testFlowAssociationsLifecycleAndCascadeRemoval [
+
+	| sourceTask targetTask annotationModel flowModel associationFromFlow associationToFlow |
+	sourceTask := OPBPMNActivityModel new name: 'Source'.
+	targetTask := OPBPMNActivityModel new name: 'Target'.
+	annotationModel := OPBPMNAnnotationModel new text: 'Flow Note'.
+	flowModel := OPBPMNFlowModel from: sourceTask to: targetTask.
+	sourceTask addFlow: flowModel.
+	targetTask addFlow: flowModel.
+
+	self assertEmpty: flowModel associations.
+	self assertEmpty: flowModel incoming.
+	self assertEmpty: flowModel outgoing.
+	self assertEmpty: flowModel edges.
+	self assertEmpty: flowModel relatedElements.
+	self deny: (flowModel has: annotationModel) description: 'Flow must not report unrelated element in has:'.
+
+	flowModel removeAssociation: OPBPMNAssociationModel new.
+	self assertEmpty: flowModel associations.
+
+	associationFromFlow := OPBPMNAssociationModel from: flowModel to: annotationModel.
+	flowModel addAssociation: associationFromFlow.
+	flowModel addAssociation: associationFromFlow.
+	annotationModel addAssociation: associationFromFlow.
+
+	self assert: flowModel associations size equals: 1.
+	self assert: associationFromFlow owner identicalTo: flowModel.
+	self assertCollection: flowModel outgoing hasSameElements: { associationFromFlow }.
+	self assertEmpty: flowModel incoming.
+	self assertCollection: flowModel edges hasSameElements: { associationFromFlow }.
+	self assertCollection: flowModel relatedElements hasSameElements: { associationFromFlow }.
+	self assert: (flowModel has: associationFromFlow) description: 'Flow must report true for attached association'.
+	self assertCollection: flowModel allElements includesAll: { associationFromFlow }.
+
+	associationToFlow := OPBPMNAssociationModel from: annotationModel to: flowModel.
+	annotationModel addAssociation: associationToFlow.
+	flowModel addAssociation: associationToFlow.
+
+	self assert: associationToFlow owner identicalTo: annotationModel.
+	self assertCollection: flowModel incoming hasSameElements: { associationToFlow }.
+	self assertCollection: flowModel relatedElements hasSameElements: {
+			associationFromFlow.
+			associationToFlow }.
+
+	flowModel removeAssociation: OPBPMNAssociationModel new.
+	self assert: flowModel associations size equals: 2.
+
+	flowModel remove: associationFromFlow.
+	self assertCollection: flowModel associations hasSameElements: { associationToFlow }.
+	self assertCollection: annotationModel associations hasSameElements: { associationToFlow }.
+
+	flowModel removeFrom: sourceTask.
+	self assertEmpty: flowModel associations.
+	self assertEmpty: annotationModel associations.
+	self assert: (flowModel instVarNamed: #associations) identicalTo: nil
+]
+
+{ #category : 'tests' }
+OPBPMNModelTest >> testFlowEnclosingPoolResolvesFromSourceAndOwnerFallback [
+
+	| bpmnModel poolModel laneModel sourceTask targetTask flowModel detachedFlow |
+	bpmnModel := OPBPMNModel named: 'Process'.
+	poolModel := OPBPMNPoolModel new name: 'Pool'.
+	laneModel := OPBPMNLaneModel new name: 'Lane'.
+	sourceTask := OPBPMNActivityModel new name: 'Task A'.
+	targetTask := OPBPMNActivityModel new name: 'Task B'.
+	bpmnModel add: poolModel.
+	poolModel addLane: laneModel.
+	laneModel
+		add: sourceTask;
+		add: targetTask.
+	flowModel := OPBPMNFlowModel from: sourceTask to: targetTask.
+	sourceTask addFlow: flowModel.
+	targetTask addFlow: flowModel.
+
+	self assert: flowModel enclosingPool identicalTo: poolModel.
+
+	detachedFlow := OPBPMNFlowModel new.
+	detachedFlow addedTo: sourceTask.
+	self assert: detachedFlow enclosingPool identicalTo: poolModel
+]
+
+{ #category : 'tests' }
 OPBPMNModelTest >> testGatewayModelPrintTypeForAllTypes [
 
 	| gatewayModel expectedByType |

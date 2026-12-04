@@ -31,6 +31,12 @@ OPBPMNAbstractFlowViewModel >> basicRemoveModel [
 	super basicRemoveModel
 ]
 
+{ #category : 'accessing' }
+OPBPMNAbstractFlowViewModel >> childrenModels [
+
+	^ self model outgoing asArray
+]
+
 { #category : 'construction' }
 OPBPMNAbstractFlowViewModel >> registerModelIn: aParentModel [
 	"do nothing"

@@ -21,6 +21,19 @@ OPBPMNFlowController class >> viewModelClass [
 ]
 
 { #category : 'connecting' }
+OPBPMNFlowController >> canBeSourceFor: aController [
+
+	^ aController isKindOf: OPBPMNAssociationController
+]
+
+{ #category : 'connecting' }
+OPBPMNFlowController >> canBeTargetFor: aController [
+
+	(aController isKindOf: OPBPMNAssociationController) ifFalse: [ ^ false ].
+	^ aController canConnectTo: self
+]
+
+{ #category : 'connecting' }
 OPBPMNFlowController >> canConnectSource: aSourceController toTarget: aTargetController [
 	| sourceModel targetModel sourceSubProcess targetSubProcess |
 	(super canConnectSource: aSourceController toTarget: aTargetController) ifFalse: [ ^ false ].

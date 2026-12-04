@@ -48,6 +48,57 @@ OPBPMNLayouterTest >> tearDown [
 ]
 
 { #category : 'tests' }
+OPBPMNLayouterTest >> testDataObjectWithDataFlowAndAnnotationAnchorsToDataFlowNotAnnotation [
+
+	| taskModel dataObjectModel annotationModel dataFlow noteAssociation customDiagram customDiagramController customLayouter taskShape dataObjectShape annotationShape |
+	model := OPBPMNModel named: 'DataObject With Note'.
+	taskModel := OPBPMNActivityModel new name: 'Process'.
+	dataObjectModel := OPBPMNDataObjectModel new name: 'Document'.
+	annotationModel := OPBPMNAnnotationModel new text: 'Doc Note'.
+	model
+		add: taskModel;
+		add: dataObjectModel;
+		add: annotationModel.
+	dataFlow := OPBPMNDataFlowModel from: dataObjectModel to: taskModel.
+	dataObjectModel addFlow: dataFlow.
+	taskModel addFlow: dataFlow.
+	noteAssociation := OPBPMNAssociationModel from: annotationModel to: dataObjectModel.
+	annotationModel addAssociation: noteAssociation.
+	dataObjectModel addAssociation: noteAssociation.
+
+	project := OPProject new.
+	project addModel: model.
+	customDiagram := OPOpenPonkDiagram forModelElement: model.
+	project addDiagram: customDiagram.
+	undoManager := OPUndoManager new.
+	customDiagramController := OPBPMNDiagramController new.
+	(OPProjectController forProject: project)
+		instVarNamed: #undoManager put: undoManager;
+		addDiagramController: customDiagramController.
+	customDiagramController
+		canvasPresenter: (OPCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself);
+		diagramElement: customDiagram;
+		model: model.
+	customDiagramController showAllElements.
+
+	customLayouter := OPBPMNLayouter new diagramController: customDiagramController.
+	customLayouter defaultLayout.
+
+	taskShape := (customDiagramController controllerForModel: taskModel) roassalShape.
+	dataObjectShape := (customDiagramController controllerForModel: dataObjectModel) roassalShape.
+	annotationShape := (customDiagramController controllerForModel: annotationModel) roassalShape.
+
+	self
+		assert: dataObjectShape encompassingRectangle top > taskShape encompassingRectangle bottom
+		description: 'Data object with both data flow and annotation must still sit below its task'.
+	self
+		assert: annotationShape encompassingRectangle bottom < dataObjectShape encompassingRectangle top
+		description: 'Annotation attached to data object must sit above the data object'
+]
+
+{ #category : 'tests' }
 OPBPMNLayouterTest >> testDefaultLayoutIsUndoable [
 
 	| layouter boundElements initialPositions initialExtents |
@@ -144,6 +195,70 @@ OPBPMNLayouterTest >> testDefaultLayoutOnPoollessDiagramArrangesFlowLeftToRight 
 	self
 		assert: dataObjectShape encompassingRectangle top > taskShape encompassingRectangle bottom
 		description: 'Data object must sit below task'
+]
+
+{ #category : 'tests' }
+OPBPMNLayouterTest >> testDefaultLayoutPositionsAnnotationAboveAndDataObjectBelowAssociatedFlow [
+
+	| startModel taskModel endModel dataObjectModel annotationModel flowStartToTask flowTaskToEnd annotationAssociation dataObjectAssociation customDiagram customDiagramController customLayouter flowStartToTaskShape dataObjectShape annotationShape flowMidpoint |
+	model := OPBPMNModel named: 'Flow Secondary Layout'.
+	startModel := OPBPMNStartEventModel new name: 'Start'.
+	taskModel := OPBPMNActivityModel new name: 'Do Work'.
+	endModel := OPBPMNEndEventModel new name: 'Done'.
+	dataObjectModel := OPBPMNDataObjectModel new name: 'Order'.
+	annotationModel := OPBPMNAnnotationModel new text: 'Flow Note'.
+	model
+		add: startModel;
+		add: taskModel;
+		add: endModel;
+		add: dataObjectModel;
+		add: annotationModel.
+	flowStartToTask := OPBPMNFlowModel from: startModel to: taskModel.
+	startModel addFlow: flowStartToTask.
+	taskModel addFlow: flowStartToTask.
+	flowTaskToEnd := OPBPMNFlowModel from: taskModel to: endModel.
+	taskModel addFlow: flowTaskToEnd.
+	endModel addFlow: flowTaskToEnd.
+	annotationAssociation := OPBPMNAssociationModel from: annotationModel to: flowStartToTask.
+	annotationModel addAssociation: annotationAssociation.
+	flowStartToTask addAssociation: annotationAssociation.
+	dataObjectAssociation := OPBPMNAssociationModel from: dataObjectModel to: flowStartToTask.
+	dataObjectModel addAssociation: dataObjectAssociation.
+	flowStartToTask addAssociation: dataObjectAssociation.
+
+	project := OPProject new.
+	project addModel: model.
+	customDiagram := OPOpenPonkDiagram forModelElement: model.
+	project addDiagram: customDiagram.
+	undoManager := OPUndoManager new.
+	customDiagramController := OPBPMNDiagramController new.
+	(OPProjectController forProject: project)
+		instVarNamed: #undoManager put: undoManager;
+		addDiagramController: customDiagramController.
+	customDiagramController
+		canvasPresenter: (OPCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself);
+		diagramElement: customDiagram;
+		model: model.
+	customDiagramController showAllElements.
+
+	customLayouter := OPBPMNLayouter new diagramController: customDiagramController.
+	customLayouter defaultLayout.
+
+	flowStartToTaskShape := (customDiagramController controllerForModel: flowStartToTask) roassalShape.
+	dataObjectShape := (customDiagramController controllerForModel: dataObjectModel) roassalShape.
+	annotationShape := (customDiagramController controllerForModel: annotationModel) roassalShape.
+	flowMidpoint := OPRSEdgeEndpointAnchor pointOn: flowStartToTaskShape atBalance: 0.5.
+
+	self assert: annotationShape position x closeTo: flowMidpoint x precision: 1.0.
+	self
+		assert: annotationShape encompassingRectangle bottom < flowMidpoint y
+		description: 'Annotation associated with a sequence flow must sit above the flow midpoint'.
+	self assert: dataObjectShape position x closeTo: flowMidpoint x precision: 1.0.
+	self
+		assert: dataObjectShape encompassingRectangle top > flowMidpoint y
+		description: 'Data object associated with a sequence flow must sit below the flow midpoint'
 ]
 
 { #category : 'tests' }

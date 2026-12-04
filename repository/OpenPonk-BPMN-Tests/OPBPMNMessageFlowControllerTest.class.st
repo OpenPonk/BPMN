@@ -15,6 +15,12 @@ OPBPMNMessageFlowControllerTest class >> diagramElementClass [
 	^ OPBPMNMessageFlowShape 
 ]
 
+{ #category : 'hooks' }
+OPBPMNMessageFlowControllerTest >> canBeAssociationSource [
+
+	^ true
+]
+
 { #category : 'constants' }
 OPBPMNMessageFlowControllerTest >> controllerClass [
 	^ OPBPMNMessageFlowController

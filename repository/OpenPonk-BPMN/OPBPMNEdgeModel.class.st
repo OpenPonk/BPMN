@@ -9,6 +9,14 @@ Class {
 	#tag : 'Models'
 }
 
+{ #category : 'hooks' }
+OPBPMNEdgeModel >> enclosingPool [
+
+	^ self source
+		  ifNotNil: [ :sourceModel | sourceModel enclosingPool ]
+		  ifNil: [ self owner ifNotNil: [ :modelOwner | modelOwner enclosingPool ] ]
+]
+
 { #category : 'testing' }
 OPBPMNEdgeModel >> isEdge [
 	^ true

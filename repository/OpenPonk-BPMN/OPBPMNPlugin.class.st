@@ -73,7 +73,8 @@ OPBPMNPlugin >> modelClass [
 
 { #category : 'accessing' }
 OPBPMNPlugin >> modelSerializerClass [
-	^ OPStonModelSerializer
+
+	^ OPBPMNModelSerializer
 ]
 
 { #category : 'accessing' }

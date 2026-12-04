@@ -61,6 +61,80 @@ OPBPMNConnectionAndTargetingRulesTest >> testActivityCanBeTargetForBoundaryEvent
 ]
 
 { #category : 'tests - association' }
+OPBPMNConnectionAndTargetingRulesTest >> testAnnotationCanConnectBidirectionallyWithSequenceAndMessageFlowsOnly [
+
+	| poolA poolB taskA taskB dataObject annotation sequenceFlow messageFlow dataFlow dataFlowController sequenceFlowController messageFlowController annotationController existingAssociationController associationController |
+	poolA := OPBPMNPoolModel new name: 'Pool A'.
+	poolB := OPBPMNPoolModel new name: 'Pool B'.
+	taskA := OPBPMNActivityModel new name: 'Task A'.
+	taskB := OPBPMNActivityModel new name: 'Task B'.
+	dataObject := OPBPMNDataObjectModel new name: 'Doc'.
+	annotation := OPBPMNAnnotationModel new text: 'Note'.
+	poolA
+		add: taskA;
+		add: taskB;
+		add: dataObject;
+		add: annotation.
+	model
+		add: poolA;
+		add: poolB.
+	sequenceFlow := OPBPMNFlowModel from: taskA to: taskB.
+	taskA addFlow: sequenceFlow.
+	taskB addFlow: sequenceFlow.
+	messageFlow := OPBPMNMessageFlowModel from: taskA to: poolB.
+	taskA addFlow: messageFlow.
+	poolB addFlow: messageFlow.
+	dataFlow := OPBPMNDataFlowModel from: dataObject to: taskA.
+	dataObject addFlow: dataFlow.
+	taskA addFlow: dataFlow.
+
+	sequenceFlowController := diagramController newControllerFor: sequenceFlow.
+	messageFlowController := diagramController newControllerFor: messageFlow.
+	dataFlowController := diagramController newControllerFor: dataFlow.
+	annotationController := diagramController newControllerFor: annotation.
+	existingAssociationController := diagramController newControllerFor: (OPBPMNAssociationModel from: annotation to: taskA).
+
+	associationController := OPBPMNAssociationController new
+		                         diagramController: diagramController;
+		                         yourself.
+	self
+		assert: (sequenceFlowController canBeSourceFor: associationController)
+		description: 'Sequence flow must allow starting an association'.
+	self
+		assert: (messageFlowController canBeSourceFor: associationController)
+		description: 'Message flow must allow starting an association'.
+	self
+		deny: (dataFlowController canBeSourceFor: associationController)
+		description: 'Data flow must not allow starting an association'.
+	self
+		deny: (existingAssociationController canBeSourceFor: associationController)
+		description: 'Association must not allow starting another association'.
+
+	associationController source: annotationController.
+	self
+		assert: (sequenceFlowController canBeTargetFor: associationController)
+		description: 'Annotation must connect to sequence flow'.
+	self assert: (messageFlowController canBeTargetFor: associationController) description: 'Annotation must connect to message flow'.
+	self deny: (dataFlowController canBeTargetFor: associationController) description: 'Annotation must not connect to data flow'.
+	self
+		deny: (existingAssociationController canBeTargetFor: associationController)
+		description: 'Annotation must not connect to another association'.
+
+	associationController source: sequenceFlowController.
+	self assert: (annotationController canBeTargetFor: associationController) description: 'Sequence flow must connect to annotation'.
+	self
+		deny: (messageFlowController canBeTargetFor: associationController)
+		description: 'Sequence flow must not connect to message flow'.
+	self deny: (sequenceFlowController canBeTargetFor: associationController) description: 'Sequence flow must not connect to itself'.
+
+	associationController source: messageFlowController.
+	self assert: (annotationController canBeTargetFor: associationController) description: 'Message flow must connect to annotation'.
+	self
+		deny: (sequenceFlowController canBeTargetFor: associationController)
+		description: 'Message flow must not connect to sequence flow'
+]
+
+{ #category : 'tests - association' }
 OPBPMNConnectionAndTargetingRulesTest >> testAssociationCannotConnectActivityAndGateway [
 	| task gateway taskController gatewayController assocController |
 	task := OPBPMNActivityModel new.
@@ -546,6 +620,137 @@ OPBPMNConnectionAndTargetingRulesTest >> testDataInputDataOutputAndDataStoreConn
 		description: 'DataStore must be allowed to connect via DataFlow across different pools'
 ]
 
+{ #category : 'tests - association' }
+OPBPMNConnectionAndTargetingRulesTest >> testDataObjectCanAssociateWithSequenceFlowInSamePoolAndSubProcessOnly [
+
+	| poolA poolB lane1 lane2 subProcess outerTask1 outerTask2 subBoundary innerTask1 innerTask2 poolBTask dataObjPoolA dataInputPoolA dataOutputPoolA dataStorePoolA dataObjInner dataObjPoolB flowInPoolA flowFromSubProcess flowFromBoundary flowInSubProcess flowInPoolB messageFlow dataObjPoolACtrl dataInputCtrl dataOutputCtrl dataStoreCtrl dataObjInnerCtrl dataObjPoolBCtrl flowInPoolACtrl flowFromSubProcessCtrl flowFromBoundaryCtrl flowInSubProcessCtrl flowInPoolBCtrl messageFlowCtrl associationController |
+	poolA := OPBPMNPoolModel new name: 'Pool A'.
+	poolB := OPBPMNPoolModel new name: 'Pool B'.
+	lane1 := OPBPMNLaneModel new name: 'Lane 1'.
+	lane2 := OPBPMNLaneModel new name: 'Lane 2'.
+	poolA
+		addLane: lane1;
+		addLane: lane2.
+	outerTask1 := OPBPMNActivityModel new name: 'Outer 1'.
+	outerTask2 := OPBPMNActivityModel new name: 'Outer 2'.
+	subProcess := OPBPMNSubProcessModel new name: 'Sub'.
+	subBoundary := OPBPMNBoundaryEventModel new name: 'Timer'.
+	subProcess add: subBoundary.
+	innerTask1 := OPBPMNActivityModel new name: 'Inner 1'.
+	innerTask2 := OPBPMNActivityModel new name: 'Inner 2'.
+	subProcess
+		add: innerTask1;
+		add: innerTask2.
+	dataObjPoolA := OPBPMNDataObjectModel new name: 'Order'.
+	dataInputPoolA := OPBPMNDataObjectModel new
+		                  name: 'In';
+		                  type: OPBPMNNodeType DataInput;
+		                  yourself.
+	dataOutputPoolA := OPBPMNDataObjectModel new
+		                   name: 'Out';
+		                   type: OPBPMNNodeType DataOutput;
+		                   yourself.
+	dataStorePoolA := OPBPMNDataObjectModel new
+		                  name: 'DB';
+		                  type: OPBPMNNodeType DataStore;
+		                  yourself.
+	dataObjInner := OPBPMNDataObjectModel new name: 'Inner Order'.
+	subProcess add: dataObjInner.
+	lane1
+		add: outerTask1;
+		add: subProcess;
+		add: dataObjPoolA;
+		add: dataInputPoolA;
+		add: dataOutputPoolA;
+		add: dataStorePoolA.
+	lane2 add: outerTask2.
+
+	poolBTask := OPBPMNActivityModel new name: 'Pool B Task'.
+	dataObjPoolB := OPBPMNDataObjectModel new name: 'Other Order'.
+	poolB
+		add: poolBTask;
+		add: dataObjPoolB.
+	model
+		add: poolA;
+		add: poolB.
+
+	flowInPoolA := OPBPMNFlowModel from: outerTask1 to: outerTask2.
+	outerTask1 addFlow: flowInPoolA.
+	outerTask2 addFlow: flowInPoolA.
+	flowFromSubProcess := OPBPMNFlowModel from: subProcess to: outerTask2.
+	subProcess addFlow: flowFromSubProcess.
+	outerTask2 addFlow: flowFromSubProcess.
+	flowFromBoundary := OPBPMNFlowModel from: subBoundary to: outerTask2.
+	subBoundary addFlow: flowFromBoundary.
+	outerTask2 addFlow: flowFromBoundary.
+	flowInSubProcess := OPBPMNFlowModel from: innerTask1 to: innerTask2.
+	innerTask1 addFlow: flowInSubProcess.
+	innerTask2 addFlow: flowInSubProcess.
+	flowInPoolB := OPBPMNFlowModel from: poolBTask to: poolBTask.
+	poolBTask addFlow: flowInPoolB.
+	messageFlow := OPBPMNMessageFlowModel from: outerTask1 to: poolBTask.
+	outerTask1 addFlow: messageFlow.
+	poolBTask addFlow: messageFlow.
+
+	dataObjPoolACtrl := diagramController newControllerFor: dataObjPoolA.
+	dataInputCtrl := diagramController newControllerFor: dataInputPoolA.
+	dataOutputCtrl := diagramController newControllerFor: dataOutputPoolA.
+	dataStoreCtrl := diagramController newControllerFor: dataStorePoolA.
+	dataObjInnerCtrl := diagramController newControllerFor: dataObjInner.
+	dataObjPoolBCtrl := diagramController newControllerFor: dataObjPoolB.
+	flowInPoolACtrl := diagramController newControllerFor: flowInPoolA.
+	flowFromSubProcessCtrl := diagramController newControllerFor: flowFromSubProcess.
+	flowFromBoundaryCtrl := diagramController newControllerFor: flowFromBoundary.
+	flowInSubProcessCtrl := diagramController newControllerFor: flowInSubProcess.
+	flowInPoolBCtrl := diagramController newControllerFor: flowInPoolB.
+	messageFlowCtrl := diagramController newControllerFor: messageFlow.
+
+	associationController := OPBPMNAssociationController new
+		                         diagramController: diagramController;
+		                         yourself.
+
+	self
+		assert: (associationController canConnectSource: dataObjPoolACtrl toTarget: flowInPoolACtrl)
+		description: 'DataObject must connect to SequenceFlow in same pool across lanes'.
+	self
+		assert: (associationController canConnectSource: flowInPoolACtrl toTarget: dataObjPoolACtrl)
+		description: 'SequenceFlow must connect to DataObject in same pool'.
+	self
+		assert: (associationController canConnectSource: dataObjPoolACtrl toTarget: flowFromSubProcessCtrl)
+		description: 'Outer DataObject must connect to outer SequenceFlow sourced from SubProcess'.
+	self
+		assert: (associationController canConnectSource: dataObjPoolACtrl toTarget: flowFromBoundaryCtrl)
+		description: 'Outer DataObject must connect to outer SequenceFlow sourced from SubProcess boundary event'.
+	self
+		assert: (associationController canConnectSource: dataObjInnerCtrl toTarget: flowInSubProcessCtrl)
+		description: 'Inner DataObject must connect to inner SequenceFlow in same SubProcess'.
+
+	self
+		deny: (associationController canConnectSource: dataInputCtrl toTarget: flowInPoolACtrl)
+		description: 'DataInput must not associate with SequenceFlow'.
+	self
+		deny: (associationController canConnectSource: dataOutputCtrl toTarget: flowInPoolACtrl)
+		description: 'DataOutput must not associate with SequenceFlow'.
+	self
+		deny: (associationController canConnectSource: dataStoreCtrl toTarget: flowInPoolACtrl)
+		description: 'DataStore must not associate with SequenceFlow'.
+	self
+		deny: (associationController canConnectSource: dataObjPoolACtrl toTarget: messageFlowCtrl)
+		description: 'DataObject must not associate with MessageFlow'.
+	self
+		deny: (associationController canConnectSource: dataObjPoolACtrl toTarget: flowInPoolBCtrl)
+		description: 'DataObject must not associate with SequenceFlow in another pool'.
+	self
+		deny: (associationController canConnectSource: dataObjPoolACtrl toTarget: flowInSubProcessCtrl)
+		description: 'Outer DataObject must not associate with inner SubProcess SequenceFlow'.
+	self
+		deny: (associationController canConnectSource: dataObjInnerCtrl toTarget: flowFromSubProcessCtrl)
+		description: 'Inner DataObject must not associate with outer SequenceFlow sourced from its SubProcess'.
+	self
+		deny: (associationController canConnectSource: dataObjPoolBCtrl toTarget: flowInPoolACtrl)
+		description: 'Pool B DataObject must not associate with Pool A SequenceFlow'
+]
+
 { #category : 'tests - containment' }
 OPBPMNConnectionAndTargetingRulesTest >> testDiagramCannotBeTargetForBoundaryEvent [
 	| boundaryEventController |
@@ -626,6 +831,41 @@ OPBPMNConnectionAndTargetingRulesTest >> testDiagramCannotBeTargetForPoolWhenRoo
 	self
 		deny: (diagramController canBeTargetFor: poolController)
 		description: 'Diagram controller must reject a pool when a hidden root data object exists in the model'
+]
+
+{ #category : 'tests - association' }
+OPBPMNConnectionAndTargetingRulesTest >> testFlowControllersRejectNonAssociationTargetsAndAllowNilModelDataObjectAssociation [
+
+	| taskA taskB sequenceFlow messageFlow sequenceFlowCtrl messageFlowCtrl otherFlowCtrl unattachedDataObjectCtrl associationController |
+	taskA := OPBPMNActivityModel new name: 'Task A'.
+	taskB := OPBPMNActivityModel new name: 'Task B'.
+	model
+		add: taskA;
+		add: taskB.
+	sequenceFlow := OPBPMNFlowModel from: taskA to: taskB.
+	taskA addFlow: sequenceFlow.
+	taskB addFlow: sequenceFlow.
+	messageFlow := OPBPMNMessageFlowModel from: taskA to: taskB.
+
+	sequenceFlowCtrl := diagramController newControllerFor: sequenceFlow.
+	messageFlowCtrl := diagramController newControllerFor: messageFlow.
+	otherFlowCtrl := OPBPMNFlowController new
+		                 diagramController: diagramController;
+		                 yourself.
+	unattachedDataObjectCtrl := OPBPMNDataObjectController new
+		                            diagramController: diagramController;
+		                            yourself.
+	associationController := OPBPMNAssociationController new
+		                         diagramController: diagramController;
+		                         yourself.
+
+	self
+		deny: (sequenceFlowCtrl canBeTargetFor: otherFlowCtrl)
+		description: 'Sequence flow must reject non-association edge as target'.
+	self deny: (messageFlowCtrl canBeTargetFor: otherFlowCtrl) description: 'Message flow must reject non-association edge as target'.
+	self
+		assert: (associationController canConnectSource: unattachedDataObjectCtrl toTarget: sequenceFlowCtrl)
+		description: 'Association must allow DataObject controller without model during transient creation'
 ]
 
 { #category : 'tests - containment' }

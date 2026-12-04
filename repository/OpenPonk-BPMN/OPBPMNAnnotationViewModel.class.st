@@ -21,8 +21,9 @@ OPBPMNAnnotationViewModel >> buildEditorForm: aForm [
 
 { #category : 'accessing' }
 OPBPMNAnnotationViewModel >> childrenModels [
-	"Answers contained elements and connected associations belonging to this annotation."
-	^ self model elements asArray , self model associations asArray
+	"Answers contained elements and outgoing associations owned by this annotation."
+
+	^ self model elements asArray , self model outgoing asArray
 ]
 
 { #category : 'accessing' }
