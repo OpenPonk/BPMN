@@ -18,16 +18,5 @@ OPBPMNSE04MessageOther class >> targetClass [
 { #category : 'validating' }
 OPBPMNSE04MessageOther >> validateObject: anObject inModel: aModelContext [
 
-	| hasIncomingMessageFlow allowedTypes |
-	hasIncomingMessageFlow := anObject incoming anySatisfy: [ :eachFlow | eachFlow isKindOf: OPBPMNMessageFlowModel ].
-	hasIncomingMessageFlow ifFalse: [ ^ {  } ].
-	allowedTypes := {
-		                OPBPMNNodeType Receive.
-		                OPBPMNNodeType Multiple.
-		                OPBPMNNodeType ParallelMultiple }.
-	(allowedTypes includes: anObject type) ifTrue: [ ^ {  } ].
-	^ { (self
-		   errorFor: anObject
-		   code: 'SE04'
-		   detail: 'can have incoming Message Flow only as Message, Multiple, or ParallelMultiple type.') }
+	^ self validateIncomingMessageFlowAllowedFor: anObject code: 'SE04'
 ]

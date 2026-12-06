@@ -26,8 +26,8 @@ OPBPMNAC05ActivityMergingFlows class >> targetClass [
 OPBPMNAC05ActivityMergingFlows >> validateObject: anObject inModel: aModelContext [
 
 	| incomingSequenceFlows outgoingSequenceFlows |
-	incomingSequenceFlows := anObject incoming select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ].
-	outgoingSequenceFlows := anObject outgoing select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ].
+	incomingSequenceFlows := self incomingSequenceFlowsOf: anObject.
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	(incomingSequenceFlows size > 1 or: [ outgoingSequenceFlows size > 1 ]) ifTrue: [
 		^ { (self warningFor: anObject code: 'AC05' detail: 'should not be used for merging or splitting flows.') } ].
 	^ {  }

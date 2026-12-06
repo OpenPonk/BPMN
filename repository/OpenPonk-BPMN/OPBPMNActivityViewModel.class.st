@@ -16,15 +16,11 @@ OPBPMNActivityViewModel class >> modelClass [ ^ OPBPMNActivityModel
 { #category : 'forms' }
 OPBPMNActivityViewModel >> buildEditorForm: aForm [
 
-	| droplist |
 	super buildEditorForm: aForm.
-	droplist := aForm bindDroplist: 'Type' property: #type items: #( #Service #User #Manual #Send #Receive #None ).
-	droplist displayIcon: [ :eachType | self typeIconFor: eachType ].
-	droplist display: [ :eachType | eachType asString ].
+	self bindTypeDroplistOn: aForm label: 'Type' items: #( #Service #User #Manual #Send #Receive #None ).
 	aForm bindCheckbox: 'Is Call Activity?' property: #isCallActivity.
 	(self model type = OPBPMNNodeType Service or: [ self model type = OPBPMNNodeType Send ]) ifFalse: [ ^ self ].
-	aForm bindTextInput: 'Executable attribute' property: #executableAttribute.
-	aForm bindTextInput: 'Executable attribute value' property: #executableAttributeValue
+	self bindExecutableAttributeFieldsOn: aForm
 ]
 
 { #category : 'accessing' }

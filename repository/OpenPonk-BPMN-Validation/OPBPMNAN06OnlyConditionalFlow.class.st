@@ -19,7 +19,7 @@ OPBPMNAN06OnlyConditionalFlow class >> targetClass [
 OPBPMNAN06OnlyConditionalFlow >> validateObject: anObject inModel: aModelContext [
 
 	| outgoingSequenceFlows |
-	outgoingSequenceFlows := anObject outgoing select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ].
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	(outgoingSequenceFlows isNotEmpty and: [ outgoingSequenceFlows allSatisfy: [ :eachFlow | eachFlow type = 'Conditional' ] ])
 		ifTrue: [ ^ { (self errorFor: anObject code: 'AN06' detail: 'could not have outgoing only Conditional Flow.') } ].
 	^ {  }

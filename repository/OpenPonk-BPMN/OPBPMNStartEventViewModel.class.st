@@ -16,19 +16,14 @@ OPBPMNStartEventViewModel class >> modelClass [ ^ OPBPMNStartEventModel
 { #category : 'forms' }
 OPBPMNStartEventViewModel >> buildEditorForm: aForm [
 
-	| droplist timerDrop |
 	super buildEditorForm: aForm.
-	droplist := aForm
-		            bindDroplist: 'Type'
-		            property: #type
-		            items: #( #None #Receive #Timer #Escalation #Conditional #Error #Compensation #Signal #Multiple #ParallelMultiple ).
-	droplist displayIcon: [ :eachType | self typeIconFor: eachType ].
-	droplist display: [ :eachType | eachType asString ].
+	self
+		bindTypeDroplistOn: aForm
+		label: 'Type'
+		items: #( #None #Receive #Timer #Escalation #Conditional #Error #Compensation #Signal #Multiple #ParallelMultiple ).
 	aForm bindCheckbox: 'Is Non-Interrupting' property: #isNonInterrupting.
 	self model type = OPBPMNNodeType Timer ifFalse: [ ^ self ].
-	timerDrop := aForm bindDroplist: 'Timer type' property: #timerType items: #( #none #timeDate #timeDuration #timeCycle ).
-	timerDrop display: [ :eachTimerType | eachTimerType asString ].
-	aForm bindTextInput: 'Timer value' property: #timerValue
+	self bindTimerFieldsOn: aForm
 ]
 
 { #category : 'accessing' }

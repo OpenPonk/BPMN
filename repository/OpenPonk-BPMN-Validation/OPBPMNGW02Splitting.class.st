@@ -19,8 +19,8 @@ OPBPMNGW02Splitting class >> targetClass [
 OPBPMNGW02Splitting >> validateObject: anObject inModel: aModelContext [
 
 	| incomingSequenceFlows outgoingSequenceFlows |
-	incomingSequenceFlows := anObject incoming select: [ :each | each isKindOf: OPBPMNFlowModel ].
-	outgoingSequenceFlows := anObject outgoing select: [ :each | each isKindOf: OPBPMNFlowModel ].
+	incomingSequenceFlows := self incomingSequenceFlowsOf: anObject.
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	(incomingSequenceFlows size < 2 and: [ outgoingSequenceFlows size < 2 ]) ifTrue: [
 			^ { (self
 				   errorFor: anObject

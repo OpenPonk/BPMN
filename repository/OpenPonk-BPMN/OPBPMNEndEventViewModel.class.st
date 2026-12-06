@@ -16,17 +16,13 @@ OPBPMNEndEventViewModel class >> modelClass [ ^ OPBPMNEndEventModel
 { #category : 'forms' }
 OPBPMNEndEventViewModel >> buildEditorForm: aForm [
 
-	| droplist |
 	super buildEditorForm: aForm.
-	droplist := aForm
-		            bindDroplist: 'Type'
-		            property: #type
-		            items: #( #Send #EscalationThrow #Error #Cancel #CompensationThrow #SignalThrow #MultipleThrow #Terminate #None ).
-	droplist displayIcon: [ :eachType | self typeIconFor: eachType ].
-	droplist display: [ :eachType | eachType asString ].
+	self
+		bindTypeDroplistOn: aForm
+		label: 'Type'
+		items: #( #Send #EscalationThrow #Error #Cancel #CompensationThrow #SignalThrow #MultipleThrow #Terminate #None ).
 	self model type = OPBPMNNodeType Send ifFalse: [ ^ self ].
-	aForm bindTextInput: 'Executable attribute' property: #executableAttribute.
-	aForm bindTextInput: 'Executable attribute value' property: #executableAttributeValue
+	self bindExecutableAttributeFieldsOn: aForm
 ]
 
 { #category : 'accessing' }

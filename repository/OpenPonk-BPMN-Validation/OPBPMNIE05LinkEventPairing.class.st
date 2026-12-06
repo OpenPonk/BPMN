@@ -23,9 +23,7 @@ OPBPMNIE05LinkEventPairing >> scopeElementsFor: aNodeModel [
 	ownerNode ifNil: [ ^ { aNodeModel } ].
 	(ownerNode isKindOf: OPBPMNSubProcessModel) ifTrue: [ ^ ownerNode elements ].
 	enclosingScope := aNodeModel enclosingPool.
-	(enclosingScope isKindOf: OPBPMNPoolModel) ifTrue: [
-			^ (enclosingScope elements reject: [ :eachChild | eachChild isKindOf: OPBPMNLaneModel ])
-			  , (enclosingScope lanes flatCollect: [ :eachLane | eachLane elements ]) ].
+	(enclosingScope isKindOf: OPBPMNPoolModel) ifTrue: [ ^ self poolTopLevelElementsOf: enclosingScope ].
 	(enclosingScope isKindOf: OPBPMNModel) ifTrue: [ ^ enclosingScope nodes ].
 	^ ownerNode elements
 ]

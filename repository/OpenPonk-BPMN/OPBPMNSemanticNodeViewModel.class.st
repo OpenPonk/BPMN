@@ -20,6 +20,32 @@ OPBPMNSemanticNodeViewModel class >> modelClass [ ^ OPBPMNSemanticNodeModel
 ]
 
 { #category : 'forms' }
+OPBPMNSemanticNodeViewModel >> bindExecutableAttributeFieldsOn: aForm [
+
+	aForm bindTextInput: 'Executable attribute' property: #executableAttribute.
+	aForm bindTextInput: 'Executable attribute value' property: #executableAttributeValue
+]
+
+{ #category : 'forms' }
+OPBPMNSemanticNodeViewModel >> bindTimerFieldsOn: aForm [
+
+	| timerDroplist |
+	timerDroplist := aForm bindDroplist: 'Timer type' property: #timerType items: #( #none #timeDate #timeDuration #timeCycle ).
+	timerDroplist display: [ :eachTimerType | eachTimerType asString ].
+	aForm bindTextInput: 'Timer value' property: #timerValue
+]
+
+{ #category : 'forms' }
+OPBPMNSemanticNodeViewModel >> bindTypeDroplistOn: aForm label: aLabel items: anItemsCollection [
+
+	| droplist |
+	droplist := aForm bindDroplist: aLabel property: #type items: anItemsCollection.
+	droplist displayIcon: [ :eachType | self typeIconFor: eachType ].
+	droplist display: [ :eachType | eachType asString ].
+	^ droplist
+]
+
+{ #category : 'forms' }
 OPBPMNSemanticNodeViewModel >> buildEditorForm: aForm [
 
 	self isNameMultiline

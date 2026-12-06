@@ -22,13 +22,6 @@ OPBPMNPR2347ProcessErrors class >> targetClass [
 ]
 
 { #category : 'private' }
-OPBPMNPR2347ProcessErrors >> isActivityNode: aModelObject [
-
-	^ (aModelObject isKindOf: OPBPMNActivityModel) or: [
-		  (aModelObject isKindOf: OPBPMNSubProcessModel) or: [ aModelObject isKindOf: OPBPMNCollapsedSubProcessModel ] ]
-]
-
-{ #category : 'private' }
 OPBPMNPR2347ProcessErrors >> validateExpandedSubProcessesIn: aValidateModel into: aCollection [
 
 	| subProcesses |
@@ -64,18 +57,14 @@ OPBPMNPR2347ProcessErrors >> validateObject: anObject inModel: aModelContext [
 	whiteBoxPools := pools reject: [ :eachPool | eachPool isBlackBox ].
 	(whiteBoxPools isEmpty and: [ rootProcessElements isEmpty ]) ifTrue: [
 			hasBlackBoxCollaboration := pools size > 1 and: [
-					                            pools anySatisfy: [ :eachPool |
-						                            eachPool incoming , eachPool outgoing anySatisfy: [ :eachEdge |
-							                            eachEdge isKindOf: OPBPMNMessageFlowModel ] ] ].
+				                            pools anySatisfy: [ :eachPool |
+					                            (self hasIncomingMessageFlow: eachPool) or: [ self hasOutgoingMessageFlow: eachPool ] ] ].
 			hasBlackBoxCollaboration ifFalse: [
 				pools do: [ :eachEmptyPool | self validateProcessElements: #(  ) forTarget: eachEmptyPool into: results ] ].
 			^ results ].
 
 	whiteBoxPools do: [ :eachPool |
-			| poolTopLevelElements |
-			poolTopLevelElements := (eachPool elements reject: [ :eachChild | eachChild isKindOf: OPBPMNLaneModel ])
-			                        , (eachPool lanes flatCollect: [ :eachLane | eachLane elements ]).
-			self validateProcessElements: poolTopLevelElements forTarget: eachPool into: results ].
+		self validateProcessElements: (self poolTopLevelElementsOf: eachPool) forTarget: eachPool into: results ].
 	^ results
 ]
 

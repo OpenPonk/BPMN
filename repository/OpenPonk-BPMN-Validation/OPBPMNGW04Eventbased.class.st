@@ -20,7 +20,7 @@ OPBPMNGW04Eventbased >> validateObject: anObject inModel: aModelContext [
 
 	| outgoingSequenceFlows allowedEventTypes targetNodes hasInvalidTarget hasReceiveTask hasMessageEvent hasReceiveTaskWithBoundary |
 	anObject type = OPBPMNNodeType Eventbased ifFalse: [ ^ {  } ].
-	outgoingSequenceFlows := anObject outgoing select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ].
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	outgoingSequenceFlows ifEmpty: [ ^ {  } ].
 	allowedEventTypes := {
 		                     OPBPMNNodeType Receive.

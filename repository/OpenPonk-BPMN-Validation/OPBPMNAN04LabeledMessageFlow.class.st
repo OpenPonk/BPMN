@@ -20,8 +20,7 @@ OPBPMNAN04LabeledMessageFlow >> validateObject: anObject inModel: aModelContext 
 
 	| hasUnlabeledMessageFlow |
 	hasUnlabeledMessageFlow := anObject outgoing anySatisfy: [ :eachFlow |
-		                           (eachFlow isKindOf: OPBPMNMessageFlowModel) and: [
-			                           eachFlow name isNil or: [ eachFlow name trimBoth isEmpty ] ] ].
+		                           (eachFlow isKindOf: OPBPMNMessageFlowModel) and: [ self isBlankName: eachFlow ] ].
 	hasUnlabeledMessageFlow ifTrue: [
 		^ { (self warningFor: anObject code: 'AN04' detail: 'outgoing Message Flow should be labeled.') } ].
 	^ {  }

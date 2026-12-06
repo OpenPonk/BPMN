@@ -3,10 +3,8 @@ I render a BPMN Data Object as a Roassal bound node, displaying the standard pag
 "
 Class {
 	#name : 'OPBPMNDataObjectShape',
-	#superclass : 'OPBoundNode',
+	#superclass : 'OPBPMNNodeShape',
 	#instVars : [
-		'icon',
-		'borderColor',
 		'labeled'
 	],
 	#category : 'OpenPonk-BPMN-DiagramElements',
@@ -14,43 +12,7 @@ Class {
 	#tag : 'DiagramElements'
 }
 
-{ #category : 'reacting' }
-OPBPMNDataObjectShape >> associationCreated: anAssociation [
-	"Hook called when an association connected to this shape is created. No specific visual reaction needed."
-	
-]
-
-{ #category : 'rendering' }
-OPBPMNDataObjectShape >> attachIconShape [
-	icon ifNil: [ ^ self ].
-	RSLocation new stick: icon on: self roassalShape
-]
-
-{ #category : 'accessing' }
-OPBPMNDataObjectShape >> attachedShapes [
-
-	^ super attachedShapes , { icon }
-]
-
-{ #category : 'update' }
-OPBPMNDataObjectShape >> borderColor [
-
-	^ borderColor
-]
-
-{ #category : 'update' }
-OPBPMNDataObjectShape >> color [
-
-	^ self stylePropertyNamed: #fillColor ifAbsent: [ Color transparent ]
-]
-
-{ #category : 'update' }
-OPBPMNDataObjectShape >> color: aColor [
-
-	^ self stylePropertyNamed: #fillColor put: aColor
-]
-
-{ #category : 'update' }
+{ #category : 'connecting' }
 OPBPMNDataObjectShape >> createRoassalShape [
 
 	| composite boundingBox |
@@ -94,15 +56,9 @@ OPBPMNDataObjectShape >> isSecondaryLayoutShape [
 
 { #category : 'removing' }
 OPBPMNDataObjectShape >> removeRender [
+
 	super removeRender.
-	icon := nil.
 	labeled := nil
-]
-
-{ #category : 'rendering' }
-OPBPMNDataObjectShape >> renderBasicShape [
-
-	^ self createRoassalShape model: self
 ]
 
 { #category : 'rendering' }
@@ -119,52 +75,22 @@ OPBPMNDataObjectShape >> renderShapeDetails [
 	self attachIconShape
 ]
 
-{ #category : 'interactions' }
-OPBPMNDataObjectShape >> selectableInteraction [
-
-	^ OPRSSelectable highlightBorderColorBlue
-]
-
 { #category : 'accessing' }
 OPBPMNDataObjectShape >> strokeColor: aColor [
 
-	borderColor := aColor.
-	self isRendered ifFalse: [ ^ self ].
-	roassalShape borderColor: borderColor.
-	self updateIcon
-]
-
-{ #category : 'update' }
-OPBPMNDataObjectShape >> updateIcon [
-	| newIconComposite |
-	icon ifNil: [ ^ self ].
-	newIconComposite := self createTypeIconShape.
-	icon resetChildren.
-	newIconComposite children copy do: [ :eachChild |
-		icon add: eachChild ].
-	icon adjustToChildren.
-	self updateIconPosition
+	super strokeColor: aColor.
+	self isRendered ifTrue: [ self updateIcon ]
 ]
 
 { #category : 'rendering' }
-OPBPMNDataObjectShape >> updateIconPosition [
-	icon ifNil: [ ^ self ].
-	RSLocation new move: icon on: self roassalShape
-]
+OPBPMNDataObjectShape >> updateLabel [
 
-{ #category : 'rendering' }
-OPBPMNDataObjectShape >> updateRenderFromModel [
-	labeled ifNotNil: [
-		labeled text: (self modelElement name ifNil: [ '' ]) ].
-	self updateIcon.
-	super updateRenderFromModel.
-	roassalShape signalUpdate
+	labeled ifNotNil: [ labeled text: (self modelElement name ifNil: [ '' ]) ]
 ]
 
 { #category : 'rendering' }
 OPBPMNDataObjectShape >> updateRenderFromSelf [
-	self isRendered ifFalse: [ ^ self ].
-	roassalShape color: self color.
-	self updateIcon.
-	super updateRenderFromSelf
+
+	super updateRenderFromSelf.
+	self isRendered ifTrue: [ self updateIcon ]
 ]

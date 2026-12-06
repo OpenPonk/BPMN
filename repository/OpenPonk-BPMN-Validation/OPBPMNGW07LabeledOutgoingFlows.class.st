@@ -20,10 +20,9 @@ OPBPMNGW07LabeledOutgoingFlows >> validateObject: anObject inModel: aModelContex
 
 	| outgoingSequenceFlows hasUnlabeledFlow |
 	(anObject type = OPBPMNNodeType Parallel or: [ anObject type = OPBPMNNodeType Eventbased ]) ifTrue: [ ^ {  } ].
-	outgoingSequenceFlows := anObject outgoing select: [ :each | each isKindOf: OPBPMNFlowModel ].
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	outgoingSequenceFlows size > 1 ifFalse: [ ^ {  } ].
-	hasUnlabeledFlow := outgoingSequenceFlows anySatisfy: [ :each |
-		                    each type ~= 'Default' and: [ each name isNil or: [ each name trimBoth isEmpty ] ] ].
+	hasUnlabeledFlow := outgoingSequenceFlows anySatisfy: [ :each | each type ~= 'Default' and: [ self isBlankName: each ] ].
 	hasUnlabeledFlow ifTrue: [
 			^ { (self
 				   warningFor: anObject

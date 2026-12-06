@@ -18,7 +18,7 @@ OPBPMNPR05BlackBoxIncomingMessage class >> targetClass [
 { #category : 'validating' }
 OPBPMNPR05BlackBoxIncomingMessage >> validateObject: anObject inModel: aModelContext [
 
-	((anObject incoming anySatisfy: [ :each | each isKindOf: OPBPMNMessageFlowModel ]) and: [ anObject isBlackBox not ]) ifTrue: [
+	((self hasIncomingMessageFlow: anObject) and: [ anObject isBlackBox not ]) ifTrue: [
 		^ { (self errorFor: anObject code: 'PR05' detail: 'can have incoming Message Flow only as Black-Box without elements inside.') } ].
 	^ {  }
 ]

@@ -4,10 +4,7 @@ Synchronizes all incoming sequence flows, waiting for tokens on each, before spl
 "
 Class {
 	#name : 'OPBPMNParallelGatewaySimulator',
-	#superclass : 'OPBPMNGatewaySimulator',
-	#instVars : [
-		'incomingBpmnTokens'
-	],
+	#superclass : 'OPBPMNJoiningGatewaySimulator',
 	#category : 'OpenPonk-BPMN-Simulation-Simulation',
 	#package : 'OpenPonk-BPMN-Simulation',
 	#tag : 'Simulation'
@@ -26,43 +23,8 @@ OPBPMNParallelGatewaySimulator >> addBpmnTokens: anInteger from: aFlow [
 	self incomingBpmnTokens keysDo: [ :key | self incomingBpmnTokens at: key update: [ :value | value - tokenAmount ] ]
 ]
 
-{ #category : 'accessing' }
-OPBPMNParallelGatewaySimulator >> incomingBpmnTokens [
-
-	^ incomingBpmnTokens
-]
-
-{ #category : 'accessing' }
-OPBPMNParallelGatewaySimulator >> incomingBpmnTokens: aDictionary [
-
-	incomingBpmnTokens := aDictionary
-]
-
-{ #category : 'initialization' }
-OPBPMNParallelGatewaySimulator >> initialize [
-
-	super initialize.
-	incomingBpmnTokens := Dictionary new
-]
-
 { #category : 'testing' }
 OPBPMNParallelGatewaySimulator >> isConfigurable [
 
 	^ false
-]
-
-{ #category : 'creation' }
-OPBPMNParallelGatewaySimulator >> loadConnectedItems [
-
-	super loadConnectedItems.
-	model incoming
-		select: [ :flow | diagramSimulator class hasSimulatorFor: flow ]
-		thenDo: [ :flow | self incomingBpmnTokens at: (diagramSimulator simulatorOf: flow) put: 0 ]
-]
-
-{ #category : 'actions' }
-OPBPMNParallelGatewaySimulator >> loadState [
-
-	super loadState.
-	incomingBpmnTokens keysDo: [ :eachFlow | incomingBpmnTokens at: eachFlow put: 0 ]
 ]

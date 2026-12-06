@@ -18,7 +18,5 @@ OPBPMNAC02MessageSend class >> targetClass [
 { #category : 'validating' }
 OPBPMNAC02MessageSend >> validateObject: anObject inModel: aModelContext [
 
-	anObject type = OPBPMNNodeType Send ifFalse: [ ^ {  } ].
-	(anObject outgoing anySatisfy: [ :each | each isKindOf: OPBPMNMessageFlowModel ]) ifTrue: [ ^ {  } ].
-	^ { (self warningFor: anObject code: 'AC02' detail: 'of Message Send type should have outgoing Message Flow.') }
+	^ self validateOutgoingMessageFlowRequiredFor: anObject code: 'AC02'
 ]

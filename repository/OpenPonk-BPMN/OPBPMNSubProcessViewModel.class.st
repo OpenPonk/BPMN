@@ -15,16 +15,12 @@ OPBPMNSubProcessViewModel class >> modelClass [ ^ OPBPMNSubProcessModel
 
 { #category : 'forms' }
 OPBPMNSubProcessViewModel >> buildEditorForm: aForm [
-	| droplist |
+
 	super buildEditorForm: aForm.
-	droplist := aForm
-		bindDroplist: 'Marker'
-		property: #type
-		items:
-			#( #None #MarkerParallel #MarkerSequential #MarkerLoop #MarkerCompensation
-			   #MarkerAdhoc ).
-	droplist displayIcon: [ :eachMarker | self typeIconFor: eachMarker ].
-	droplist display: [ :eachMarker | eachMarker asString ]
+	self
+		bindTypeDroplistOn: aForm
+		label: 'Marker'
+		items: #( #None #MarkerParallel #MarkerSequential #MarkerLoop #MarkerCompensation #MarkerAdhoc )
 ]
 
 { #category : 'accessing' }

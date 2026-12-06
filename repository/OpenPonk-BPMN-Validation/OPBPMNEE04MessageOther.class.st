@@ -18,8 +18,8 @@ OPBPMNEE04MessageOther class >> targetClass [
 { #category : 'validating' }
 OPBPMNEE04MessageOther >> validateObject: anObject inModel: aModelContext [
 
-	(anObject outgoing anySatisfy: [ :each | each isKindOf: OPBPMNMessageFlowModel ]) ifTrue: [
-			(anObject type = OPBPMNNodeType Send or: [ anObject type = OPBPMNNodeType MultipleThrow ]) ifFalse: [
-				^ { (self errorFor: anObject code: 'EE04' detail: 'can have outgoing Message Flow only as Message or Multiple type.') } ] ].
-	^ {  }
+	^ self
+		  validateOutgoingMessageFlowAllowedFor: anObject
+		  code: 'EE04'
+		  detail: 'can have outgoing Message Flow only as Message or Multiple type.'
 ]

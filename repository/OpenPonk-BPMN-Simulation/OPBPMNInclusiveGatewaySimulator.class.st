@@ -4,10 +4,7 @@ Handles synchronization of incoming tokens and routes them through one or more v
 "
 Class {
 	#name : 'OPBPMNInclusiveGatewaySimulator',
-	#superclass : 'OPBPMNGatewaySimulator',
-	#instVars : [
-		'incomingBpmnTokens'
-	],
+	#superclass : 'OPBPMNJoiningGatewaySimulator',
 	#category : 'OpenPonk-BPMN-Simulation-Simulation',
 	#package : 'OpenPonk-BPMN-Simulation',
 	#tag : 'Simulation'
@@ -48,39 +45,4 @@ OPBPMNInclusiveGatewaySimulator >> fire [
 	self outgoingActive do: [ :flow |
 		flow addBpmnTokens: self bpmnTokens ].
 	self bpmnTokens: 0
-]
-
-{ #category : 'accessing' }
-OPBPMNInclusiveGatewaySimulator >> incomingBpmnTokens [
-
-	^ incomingBpmnTokens
-]
-
-{ #category : 'accessing' }
-OPBPMNInclusiveGatewaySimulator >> incomingBpmnTokens: aDictionary [
-
-	incomingBpmnTokens := aDictionary
-]
-
-{ #category : 'initialization' }
-OPBPMNInclusiveGatewaySimulator >> initialize [
-
-	super initialize.
-	incomingBpmnTokens := Dictionary new
-]
-
-{ #category : 'creation' }
-OPBPMNInclusiveGatewaySimulator >> loadConnectedItems [
-
-	super loadConnectedItems.
-	model incoming
-		select: [ :flow | diagramSimulator class hasSimulatorFor: flow ]
-		thenDo: [ :flow | self incomingBpmnTokens at: (diagramSimulator simulatorOf: flow) put: 0 ]
-]
-
-{ #category : 'actions' }
-OPBPMNInclusiveGatewaySimulator >> loadState [
-
-	super loadState.
-	incomingBpmnTokens keysDo: [ :eachFlow | incomingBpmnTokens at: eachFlow put: 0 ]
 ]

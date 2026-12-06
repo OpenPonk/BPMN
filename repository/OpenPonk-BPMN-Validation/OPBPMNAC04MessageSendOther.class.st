@@ -18,9 +18,7 @@ OPBPMNAC04MessageSendOther class >> targetClass [
 { #category : 'validating' }
 OPBPMNAC04MessageSendOther >> validateObject: anObject inModel: aModelContext [
 
-	| hasOutgoingMessageFlow |
-	hasOutgoingMessageFlow := anObject outgoing anySatisfy: [ :eachFlow | eachFlow isKindOf: OPBPMNMessageFlowModel ].
-	hasOutgoingMessageFlow ifFalse: [ ^ {  } ].
+	(self hasOutgoingMessageFlow: anObject) ifFalse: [ ^ {  } ].
 	anObject type = OPBPMNNodeType Receive ifFalse: [ ^ {  } ].
 	^ { (self errorFor: anObject code: 'AC04' typedDetail: 'cannot have outgoing Message Flow.') }
 ]

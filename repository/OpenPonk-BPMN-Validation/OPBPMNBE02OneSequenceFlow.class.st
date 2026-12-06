@@ -19,16 +19,13 @@ OPBPMNBE02OneSequenceFlow class >> targetClass [
 OPBPMNBE02OneSequenceFlow >> validateObject: anObject inModel: aModelContext [
 
 	| outgoingSequenceFlows isCompensation hasCompensationAssociation |
-	outgoingSequenceFlows := anObject outgoing select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ].
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	isCompensation := anObject type = OPBPMNNodeType CatchCompensation or: [ anObject type = OPBPMNNodeType Compensation ].
 	isCompensation ifTrue: [
 			outgoingSequenceFlows ifNotEmpty: [
 				^ { (self errorFor: anObject code: 'BE02' detail: 'of Compensation type cannot have outgoing Sequence Flow.') } ].
 			hasCompensationAssociation := anObject outgoing anySatisfy: [ :eachEdge |
-					                              (eachEdge isKindOf: OPBPMNAssociationModel) and: [
-							                              (eachEdge target isKindOf: OPBPMNActivityModel) or: [
-								                              (eachEdge target isKindOf: OPBPMNSubProcessModel) or: [
-									                              eachEdge target isKindOf: OPBPMNCollapsedSubProcessModel ] ] ] ].
+				                              (eachEdge isKindOf: OPBPMNAssociationModel) and: [ self isActivityNode: eachEdge target ] ].
 			hasCompensationAssociation ifTrue: [ ^ {  } ].
 			^ { (self
 				   errorFor: anObject

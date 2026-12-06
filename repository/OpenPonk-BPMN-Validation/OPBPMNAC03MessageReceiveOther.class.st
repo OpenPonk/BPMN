@@ -18,9 +18,7 @@ OPBPMNAC03MessageReceiveOther class >> targetClass [
 { #category : 'validating' }
 OPBPMNAC03MessageReceiveOther >> validateObject: anObject inModel: aModelContext [
 
-	| hasIncomingMessageFlow |
-	hasIncomingMessageFlow := anObject incoming anySatisfy: [ :eachFlow | eachFlow isKindOf: OPBPMNMessageFlowModel ].
-	hasIncomingMessageFlow ifFalse: [ ^ {  } ].
+	(self hasIncomingMessageFlow: anObject) ifFalse: [ ^ {  } ].
 	anObject type = OPBPMNNodeType Send ifFalse: [ ^ {  } ].
 	^ { (self errorFor: anObject code: 'AC03' typedDetail: 'cannot have incoming Message Flow.') }
 ]

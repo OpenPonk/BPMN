@@ -18,7 +18,5 @@ OPBPMNAC01MessageReceive class >> targetClass [
 { #category : 'validating' }
 OPBPMNAC01MessageReceive >> validateObject: anObject inModel: aModelContext [
 
-	anObject type = OPBPMNNodeType Receive ifFalse: [ ^ {  } ].
-	(anObject incoming anySatisfy: [ :each | each isKindOf: OPBPMNMessageFlowModel ]) ifTrue: [ ^ {  } ].
-	^ { (self warningFor: anObject code: 'AC01' detail: 'of Message Receive type should have incoming Message Flow.') }
+	^ self validateIncomingMessageFlowRequiredFor: anObject code: 'AC01'
 ]

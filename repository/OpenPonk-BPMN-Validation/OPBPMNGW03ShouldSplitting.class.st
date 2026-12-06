@@ -19,8 +19,8 @@ OPBPMNGW03ShouldSplitting class >> targetClass [
 OPBPMNGW03ShouldSplitting >> validateObject: anObject inModel: aModelContext [
 
 	| incomingSequenceFlows outgoingSequenceFlows |
-	incomingSequenceFlows := anObject incoming select: [ :each | each isKindOf: OPBPMNFlowModel ].
-	outgoingSequenceFlows := anObject outgoing select: [ :each | each isKindOf: OPBPMNFlowModel ].
+	incomingSequenceFlows := self incomingSequenceFlowsOf: anObject.
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	(incomingSequenceFlows size > 1 and: [ outgoingSequenceFlows size > 1 ]) ifTrue: [
 		^ { (self warningFor: anObject code: 'GW03' detail: 'should be either merging or splitting.') } ].
 	^ {  }

@@ -19,7 +19,7 @@ OPBPMNAN03MaxOneDefaultFlow class >> targetClass [
 OPBPMNAN03MaxOneDefaultFlow >> validateObject: anObject inModel: aModelContext [
 
 	| outgoingSequenceFlows defaultCount canHaveDefaultFlow |
-	outgoingSequenceFlows := anObject outgoing select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ].
+	outgoingSequenceFlows := self outgoingSequenceFlowsOf: anObject.
 	outgoingSequenceFlows ifEmpty: [ ^ {  } ].
 	defaultCount := outgoingSequenceFlows count: [ :eachFlow | eachFlow type = 'Default' ].
 	defaultCount isZero ifTrue: [ ^ {  } ].

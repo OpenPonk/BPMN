@@ -16,24 +16,15 @@ OPBPMNIntermediateEventViewModel class >> modelClass [ ^ OPBPMNIntermediateEvent
 { #category : 'forms' }
 OPBPMNIntermediateEventViewModel >> buildEditorForm: aForm [
 
-	| droplist |
 	super buildEditorForm: aForm.
-	droplist := aForm
-		            bindDroplist: 'Type'
-		            property: #type
-		            items:
-			            #( #Send #Receive #Timer #Escalation #EscalationThrow #Conditional #Link #LinkThrow #Compensation #CompensationThrow
-			               #Signal #SignalThrow #Multiple #MultipleThrow #ParallelMultiple #None ).
-	droplist displayIcon: [ :eachType | self typeIconFor: eachType ].
-	droplist display: [ :eachType | eachType asString ].
-	self model type = OPBPMNNodeType Timer ifTrue: [
-			| timerDrop |
-			timerDrop := aForm bindDroplist: 'Timer type' property: #timerType items: #( #none #timeDate #timeDuration #timeCycle ).
-			timerDrop display: [ :eachTimerType | eachTimerType asString ].
-			aForm bindTextInput: 'Timer value' property: #timerValue ].
+	self
+		bindTypeDroplistOn: aForm
+		label: 'Type'
+		items: #( #Send #Receive #Timer #Escalation #EscalationThrow #Conditional #Link #LinkThrow #Compensation #CompensationThrow
+			   #Signal #SignalThrow #Multiple #MultipleThrow #ParallelMultiple #None ).
+	self model type = OPBPMNNodeType Timer ifTrue: [ self bindTimerFieldsOn: aForm ].
 	self model type = OPBPMNNodeType Send ifFalse: [ ^ self ].
-	aForm bindTextInput: 'Executable attribute' property: #executableAttribute.
-	aForm bindTextInput: 'Executable attribute value' property: #executableAttributeValue
+	self bindExecutableAttributeFieldsOn: aForm
 ]
 
 { #category : 'accessing' }

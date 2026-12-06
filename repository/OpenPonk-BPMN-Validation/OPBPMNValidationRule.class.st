@@ -88,6 +88,37 @@ OPBPMNValidationRule >> formatMessageWithCode: aCodeString for: anObject detail:
 ]
 
 { #category : 'testing' }
+OPBPMNValidationRule >> hasIncomingMessageFlow: aNode [
+
+	^ aNode incoming anySatisfy: [ :eachFlow | eachFlow isKindOf: OPBPMNMessageFlowModel ]
+]
+
+{ #category : 'testing' }
+OPBPMNValidationRule >> hasOutgoingMessageFlow: aNode [
+
+	^ aNode outgoing anySatisfy: [ :eachFlow | eachFlow isKindOf: OPBPMNMessageFlowModel ]
+]
+
+{ #category : 'accessing' }
+OPBPMNValidationRule >> incomingSequenceFlowsOf: aNode [
+
+	^ aNode incoming select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ]
+]
+
+{ #category : 'testing' }
+OPBPMNValidationRule >> isActivityNode: aModelObject [
+
+	^ (aModelObject isKindOf: OPBPMNActivityModel) or: [
+		  (aModelObject isKindOf: OPBPMNSubProcessModel) or: [ aModelObject isKindOf: OPBPMNCollapsedSubProcessModel ] ]
+]
+
+{ #category : 'testing' }
+OPBPMNValidationRule >> isBlankName: aModelObject [
+
+	^ aModelObject name isNil or: [ aModelObject name trimBoth isEmpty ]
+]
+
+{ #category : 'testing' }
 OPBPMNValidationRule >> isCompensationActivity: aModelObject [
 	aModelObject type = OPBPMNNodeType MarkerCompensation ifTrue: [ ^ true ].
 	^ aModelObject incoming anySatisfy: [ :eachEdge |
@@ -115,6 +146,63 @@ OPBPMNValidationRule >> isEventSubProcess: aModelObject [
 	^ aModelObject elements anySatisfy: [ :eachChild |
 		(eachChild isKindOf: OPBPMNStartEventModel) and: [
 			eachChild type ~= OPBPMNNodeType None ] ]
+]
+
+{ #category : 'accessing' }
+OPBPMNValidationRule >> outgoingSequenceFlowsOf: aNode [
+
+	^ aNode outgoing select: [ :eachFlow | eachFlow isKindOf: OPBPMNFlowModel ]
+]
+
+{ #category : 'accessing' }
+OPBPMNValidationRule >> poolTopLevelElementsOf: aPool [
+
+	^ (aPool elements reject: [ :eachChild | eachChild isKindOf: OPBPMNLaneModel ])
+	  , (aPool lanes flatCollect: [ :eachLane | eachLane elements ])
+]
+
+{ #category : 'validating' }
+OPBPMNValidationRule >> validateIncomingMessageFlowAllowedFor: anObject code: aCodeString [
+
+	| allowedTypes |
+	(self hasIncomingMessageFlow: anObject) ifFalse: [ ^ {  } ].
+	allowedTypes := {
+		                OPBPMNNodeType Receive.
+		                OPBPMNNodeType Multiple.
+		                OPBPMNNodeType ParallelMultiple }.
+	(allowedTypes includes: anObject type) ifTrue: [ ^ {  } ].
+	^ { (self
+		   errorFor: anObject
+		   code: aCodeString
+		   detail: 'can have incoming Message Flow only as Message, Multiple, or ParallelMultiple type.') }
+]
+
+{ #category : 'validating' }
+OPBPMNValidationRule >> validateIncomingMessageFlowRequiredFor: anObject code: aCodeString [
+
+	anObject type = OPBPMNNodeType Receive ifFalse: [ ^ {  } ].
+	(self hasIncomingMessageFlow: anObject) ifTrue: [ ^ {  } ].
+	^ { (self warningFor: anObject code: aCodeString detail: 'of Message Receive type should have incoming Message Flow.') }
+]
+
+{ #category : 'validating' }
+OPBPMNValidationRule >> validateOutgoingMessageFlowAllowedFor: anObject code: aCodeString detail: aDetailString [
+
+	| allowedTypes |
+	(self hasOutgoingMessageFlow: anObject) ifFalse: [ ^ {  } ].
+	allowedTypes := {
+		                OPBPMNNodeType Send.
+		                OPBPMNNodeType MultipleThrow }.
+	(allowedTypes includes: anObject type) ifTrue: [ ^ {  } ].
+	^ { (self errorFor: anObject code: aCodeString detail: aDetailString) }
+]
+
+{ #category : 'validating' }
+OPBPMNValidationRule >> validateOutgoingMessageFlowRequiredFor: anObject code: aCodeString [
+
+	anObject type = OPBPMNNodeType Send ifFalse: [ ^ {  } ].
+	(self hasOutgoingMessageFlow: anObject) ifTrue: [ ^ {  } ].
+	^ { (self warningFor: anObject code: aCodeString detail: 'of Message Send type should have outgoing Message Flow.') }
 ]
 
 { #category : 'validating' }

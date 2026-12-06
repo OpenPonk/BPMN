@@ -16,14 +16,11 @@ OPBPMNGatewayViewModel class >> modelClass [ ^ OPBPMNGatewayModel
 { #category : 'forms' }
 OPBPMNGatewayViewModel >> buildEditorForm: aForm [
 
-	| droplist |
 	super buildEditorForm: aForm.
-	droplist := aForm
-		bindDroplist: 'Type'
-		property: #type
-		items: #( #'Exclusive (empty)' #Exclusive #Inclusive #Parallel #Complex #Eventbased ).
-	droplist displayIcon: [ :eachGatewayType | self typeIconFor: eachGatewayType ].
-	droplist display: [ :eachGatewayType | eachGatewayType asString ]
+	self
+		bindTypeDroplistOn: aForm
+		label: 'Type'
+		items: #( #'Exclusive (empty)' #Exclusive #Inclusive #Parallel #Complex #Eventbased )
 ]
 
 { #category : 'accessing' }

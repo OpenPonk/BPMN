@@ -16,14 +16,8 @@ OPBPMNDataObjectViewModel class >> modelClass [ ^ OPBPMNDataObjectModel
 { #category : 'forms' }
 OPBPMNDataObjectViewModel >> buildEditorForm: aForm [
 
-	| droplist |
 	super buildEditorForm: aForm.
-	droplist := aForm
-		bindDroplist: 'Type'
-		property: #type
-		items: #( #DataObject #DataInput #DataOutput #DataStore ).
-	droplist displayIcon: [ :eachDataType | self typeIconFor: eachDataType ].
-	droplist display: [ :eachDataType | eachDataType asString ]
+	self bindTypeDroplistOn: aForm label: 'Type' items: #( #DataObject #DataInput #DataOutput #DataStore )
 ]
 
 { #category : 'accessing' }
