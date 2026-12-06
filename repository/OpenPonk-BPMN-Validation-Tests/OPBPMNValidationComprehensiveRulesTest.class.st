@@ -50,6 +50,116 @@ OPBPMNValidationComprehensiveRulesTest >> testAN06TriggeredWhenSingleConditional
 ]
 
 { #category : 'tests - activities' }
+OPBPMNValidationComprehensiveRulesTest >> testAN07AllowsDataObjectAndAnnotationAssociatedWithFlows [
+
+	| poolA poolB startA sendTask endA flow1 flow2 receiveStart taskB endB flow3 flow4 messageFlow dataObjectToFlow flowToDataObject annotationToFlow flowToAnnotation rootAnnotation dataObjectOnlyAnnotated orphanNote results an07Targets |
+	poolA := OPBPMNPoolModel new
+		         name: 'Sender';
+		         yourself.
+	startA := OPBPMNStartEventModel new
+		          name: 'Start A';
+		          yourself.
+	sendTask := OPBPMNActivityModel new
+		            name: 'Send Order';
+		            type: OPBPMNNodeType Send;
+		            yourself.
+	endA := OPBPMNEndEventModel new
+		        name: 'End A';
+		        yourself.
+	flow1 := OPBPMNFlowModel from: startA to: sendTask.
+	flow2 := OPBPMNFlowModel from: sendTask to: endA.
+	startA addFlow: flow1.
+	sendTask
+		addFlow: flow1;
+		addFlow: flow2.
+	endA addFlow: flow2.
+
+	poolB := OPBPMNPoolModel new
+		         name: 'Receiver';
+		         yourself.
+	receiveStart := OPBPMNStartEventModel new
+		                name: 'Order Received';
+		                type: OPBPMNNodeType Receive;
+		                yourself.
+	taskB := OPBPMNActivityModel new
+		         name: 'Handle Order';
+		         yourself.
+	endB := OPBPMNEndEventModel new
+		        name: 'End B';
+		        yourself.
+	flow3 := OPBPMNFlowModel from: receiveStart to: taskB.
+	flow4 := OPBPMNFlowModel from: taskB to: endB.
+	receiveStart addFlow: flow3.
+	taskB
+		addFlow: flow3;
+		addFlow: flow4.
+	endB addFlow: flow4.
+
+	messageFlow := OPBPMNMessageFlowModel from: sendTask to: receiveStart.
+	messageFlow name: 'Order'.
+	sendTask addFlow: messageFlow.
+	receiveStart addFlow: messageFlow.
+
+	dataObjectToFlow := OPBPMNDataObjectModel new
+		                    name: 'Data To Flow';
+		                    yourself.
+	flowToDataObject := OPBPMNDataObjectModel new
+		                    name: 'Flow To Data';
+		                    yourself.
+	annotationToFlow := OPBPMNAnnotationModel new
+		                    text: 'Note To Flow';
+		                    yourself.
+	flowToAnnotation := OPBPMNAnnotationModel new
+		                    text: 'Flow To Note';
+		                    yourself.
+	rootAnnotation := OPBPMNAnnotationModel new
+		                  text: 'Message Note';
+		                  yourself.
+	dataObjectOnlyAnnotated := OPBPMNDataObjectModel new
+		                           name: 'Only Annotated Data';
+		                           yourself.
+	orphanNote := OPBPMNAnnotationModel new
+		              text: 'Note On Data';
+		              yourself.
+
+	{
+		(OPBPMNAssociationModel from: dataObjectToFlow to: flow1).
+		(OPBPMNAssociationModel from: flow2 to: flowToDataObject).
+		(OPBPMNAssociationModel from: annotationToFlow to: flow1).
+		(OPBPMNAssociationModel from: flow2 to: flowToAnnotation).
+		(OPBPMNAssociationModel from: rootAnnotation to: messageFlow).
+		(OPBPMNAssociationModel from: orphanNote to: dataObjectOnlyAnnotated) } do: [ :eachAssociation |
+			eachAssociation source addAssociation: eachAssociation.
+			eachAssociation target addAssociation: eachAssociation ].
+
+	poolA
+		add: startA;
+		add: sendTask;
+		add: endA;
+		add: dataObjectToFlow;
+		add: flowToDataObject;
+		add: annotationToFlow;
+		add: flowToAnnotation;
+		add: dataObjectOnlyAnnotated;
+		add: orphanNote.
+	poolB
+		add: receiveStart;
+		add: taskB;
+		add: endB.
+	model
+		add: poolA;
+		add: poolB;
+		add: rootAnnotation.
+
+	results := controller validate: model.
+	an07Targets := results warnings select: [ :each | each messageText includesSubstring: 'AN07' ] thenCollect: #objectReference.
+	self assertCollection: an07Targets hasSameElements: { dataObjectOnlyAnnotated }.
+	self
+		deny: (results warnings anySatisfy: [ :each | each messageText includesSubstring: 'PR04' ])
+		description: 'Root annotation on Message Flow must not trigger PR04 warning'
+]
+
+{ #category : 'tests - activities' }
 OPBPMNValidationComprehensiveRulesTest >> testAN07ValidateClassReturnsNodeModel [
 
 	self assert: OPBPMNAN07UnconnectedArtifactOrData targetClass identicalTo: OPBPMNNodeModel

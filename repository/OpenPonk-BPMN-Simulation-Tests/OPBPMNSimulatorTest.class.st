@@ -407,6 +407,122 @@ OPBPMNSimulatorTest >> testResetRestoresInitialTokensBlockedStatesAndPreservesGa
 ]
 
 { #category : 'tests' }
+OPBPMNSimulatorTest >> testSimulationStepsCleanlyWithFlowAttachedAssociations [
+
+	| collaborationModel poolA poolB startA taskA endA flow1 flow2 startB receiveEvent endB flow3 flow4 messageFlow flowAnnotation flowDataObject rootAnnotation assocFlowAnnotation assocFlowData assocMessageAnnotation diagramSimulator transferredEdges steps |
+	collaborationModel := OPBPMNModel new
+		                      name: 'Annotated Collaboration';
+		                      yourself.
+	poolA := OPBPMNPoolModel new
+		         name: 'Pool A';
+		         yourself.
+	startA := OPBPMNStartEventModel new
+		          name: 'Start A';
+		          yourself.
+	taskA := OPBPMNActivityModel new
+		         name: 'Send Task';
+		         yourself.
+	endA := OPBPMNEndEventModel new
+		        name: 'End A';
+		        yourself.
+	flow1 := OPBPMNFlowModel from: startA to: taskA.
+	flow2 := OPBPMNFlowModel from: taskA to: endA.
+	startA addFlow: flow1.
+	taskA
+		addFlow: flow1;
+		addFlow: flow2.
+	endA addFlow: flow2.
+
+	poolB := OPBPMNPoolModel new
+		         name: 'Pool B';
+		         yourself.
+	startB := OPBPMNStartEventModel new
+		          name: 'Start B';
+		          yourself.
+	receiveEvent := OPBPMNIntermediateEventModel new
+		                name: 'Wait Message';
+		                type: OPBPMNNodeType Receive;
+		                yourself.
+	endB := OPBPMNEndEventModel new
+		        name: 'End B';
+		        yourself.
+	flow3 := OPBPMNFlowModel from: startB to: receiveEvent.
+	flow4 := OPBPMNFlowModel from: receiveEvent to: endB.
+	startB addFlow: flow3.
+	receiveEvent
+		addFlow: flow3;
+		addFlow: flow4.
+	endB addFlow: flow4.
+
+	messageFlow := OPBPMNMessageFlowModel from: taskA to: receiveEvent.
+	taskA addFlow: messageFlow.
+	receiveEvent addFlow: messageFlow.
+
+	flowAnnotation := OPBPMNAnnotationModel new
+		                  text: 'Flow note';
+		                  yourself.
+	flowDataObject := OPBPMNDataObjectModel new
+		                  name: 'Order Data';
+		                  yourself.
+	rootAnnotation := OPBPMNAnnotationModel new
+		                  text: 'Message note';
+		                  yourself.
+	assocFlowAnnotation := OPBPMNAssociationModel from: flowAnnotation to: flow1.
+	assocFlowData := OPBPMNAssociationModel from: flow1 to: flowDataObject.
+	assocMessageAnnotation := OPBPMNAssociationModel from: rootAnnotation to: messageFlow.
+	{
+		assocFlowAnnotation.
+		assocFlowData.
+		assocMessageAnnotation } do: [ :eachAssociation |
+			eachAssociation source addAssociation: eachAssociation.
+			eachAssociation target addAssociation: eachAssociation ].
+
+	poolA
+		add: startA;
+		add: taskA;
+		add: endA;
+		add: flowAnnotation;
+		add: flowDataObject.
+	poolB
+		add: startB;
+		add: receiveEvent;
+		add: endB.
+	collaborationModel
+		add: poolA;
+		add: poolB;
+		add: rootAnnotation.
+
+	diagramSimulator := self simulatorClass model: collaborationModel.
+	self
+		deny: (diagramSimulator elements anySatisfy: [ :each |
+				 (each model isKindOf: OPBPMNAssociationModel) or: [ each model isKindOf: OPBPMNAnnotationModel ] ])
+		description: 'Associations and annotations must be excluded from diagram simulator elements'.
+	self assert: (diagramSimulator elements collect: #model as: Set) size equals: diagramSimulator elements size.
+
+	transferredEdges := OrderedCollection new.
+	diagramSimulator
+		when: OPSimulatorStepped
+		do: [ :event | transferredEdges addAll: (event transfers collect: #edgeModel) ]
+		for: self.
+
+	steps := 0.
+	[ diagramSimulator isSteppable and: [ steps < 15 ] ] whileTrue: [
+			diagramSimulator step.
+			steps := steps + 1 ].
+
+	self
+		deny: diagramSimulator isSteppable
+		description: 'Simulation with flow-attached associations should run cleanly to completion'.
+	self assertCollection: transferredEdges hasSameElements: {
+			flow1.
+			flow2.
+			flow3.
+			flow4.
+			messageFlow }.
+	self assert: (diagramSimulator simulatorOf: flowDataObject) bpmnTokens equals: 0
+]
+
+{ #category : 'tests' }
 OPBPMNSimulatorTest >> testSimulationWithAssociation [
 
 	| testModel activity end association diagramSimulator |

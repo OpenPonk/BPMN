@@ -26,9 +26,15 @@ OPBPMNAN07UnconnectedArtifactOrData >> validateObject: anObject inModel: aModelC
 
 	| hasConnection |
 	(anObject isKindOf: OPBPMNDataObjectModel) ifTrue: [
-			hasConnection := anObject incoming , anObject outgoing anySatisfy: [ :eachEdge | eachEdge isKindOf: OPBPMNDataFlowModel ].
+			hasConnection := anObject incoming , anObject outgoing anySatisfy: [ :eachEdge |
+					                 (eachEdge isKindOf: OPBPMNDataFlowModel) or: [
+							                 (eachEdge isKindOf: OPBPMNAssociationModel) and: [
+								                 (eachEdge source isKindOf: OPBPMNFlowModel) or: [ eachEdge target isKindOf: OPBPMNFlowModel ] ] ] ].
 			hasConnection ifFalse: [
-				^ { (self warningFor: anObject code: 'AN07' detail: 'should be connected to a process element via Data Flow.') } ] ].
+					^ { (self
+						   warningFor: anObject
+						   code: 'AN07'
+						   detail: 'should be connected to a process element via Data Flow or to a Sequence Flow via Association.') } ] ].
 	(anObject isKindOf: OPBPMNAnnotationModel) ifTrue: [
 			hasConnection := anObject incoming , anObject outgoing anySatisfy: [ :eachEdge | eachEdge isKindOf: OPBPMNAssociationModel ].
 			hasConnection ifFalse: [

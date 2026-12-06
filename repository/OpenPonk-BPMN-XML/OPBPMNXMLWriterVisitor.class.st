@@ -8,7 +8,8 @@ Class {
 		'writer',
 		'allFlows',
 		'allMessageFlows',
-		'namespace'
+		'namespace',
+		'exportedAssociations'
 	],
 	#category : 'OpenPonk-BPMN-XML-Writer',
 	#package : 'OpenPonk-BPMN-XML',
@@ -47,6 +48,7 @@ OPBPMNXMLWriterVisitor >> diagramNamespace [
 
 { #category : 'initialization' }
 OPBPMNXMLWriterVisitor >> initialize [
+
 	super initialize.
 	writer := XMLWriter new.
 	writer formatter: OPBPMNXMLPrettyWriter new.
@@ -54,7 +56,8 @@ OPBPMNXMLWriterVisitor >> initialize [
 	writer xml encoding: 'UTF-8'.
 	namespace := 'bpmn:'.
 	allFlows := OrderedCollection new.
-	allMessageFlows := OrderedCollection new
+	allMessageFlows := OrderedCollection new.
+	exportedAssociations := IdentitySet new
 ]
 
 { #category : 'initialization' }
@@ -101,15 +104,21 @@ OPBPMNXMLWriterVisitor >> visit: aRootElement [
 OPBPMNXMLWriterVisitor >> visitAssociationsFor: aCollectionOfElements [
 
 	| associations |
-	associations := (aCollectionOfElements flatCollect: [ :eachElement |
-			                 | elementAssociations |
-			                 elementAssociations := OrderedCollection new.
-			                 (eachElement isKindOf: OPBPMNNodeModel) ifTrue: [ elementAssociations addAll: eachElement associations ].
-			                 (eachElement isKindOf: OPBPMNSemanticNodeModel) ifTrue: [
-					                 elementAssociations addAll: (eachElement flows select: [ :eachFlow |
-							                  (eachFlow isKindOf: OPBPMNAssociationModel) or: [ eachFlow isKindOf: OPBPMNDataFlowModel ] ]) ].
-			                 elementAssociations ]) asSet.
-	associations do: [ :eachAssociation | self visitElement: eachAssociation ]
+	associations := aCollectionOfElements
+		                flatCollect: [ :eachElement |
+				                | elementAssociations |
+				                elementAssociations := OrderedCollection new.
+				                ((eachElement isKindOf: OPBPMNNodeModel) or: [ eachElement isKindOf: OPBPMNAbstractFlowModel ]) ifTrue: [
+					                elementAssociations addAll: eachElement associations ].
+				                (eachElement isKindOf: OPBPMNSemanticNodeModel) ifTrue: [
+						                elementAssociations addAll: (eachElement flows select: [ :eachFlow |
+								                 (eachFlow isKindOf: OPBPMNAssociationModel) or: [ eachFlow isKindOf: OPBPMNDataFlowModel ] ]) ].
+				                elementAssociations ]
+		                as: Set.
+	associations do: [ :eachAssociation |
+			(exportedAssociations includes: eachAssociation) ifFalse: [
+					exportedAssociations add: eachAssociation.
+					self visitElement: eachAssociation ] ]
 ]
 
 { #category : 'visiting' }
@@ -165,22 +174,13 @@ OPBPMNXMLWriterVisitor >> visitDiagramElement: anElement [
 
 { #category : 'initialization' }
 OPBPMNXMLWriterVisitor >> visitDiagramFlow: anElement [
-	"<bpmndi:BPMNEdge bpmnElement=""_6-0e5130ce-1e7d-0d00-a4cd-8bba0e3ea2c6"">
-     <di:waypoint x=""-4.9995000499949045"" y=""-129.98700129987003""/>
-     <di:waypoint x=""105.98940105989404"" y=""-129.98700129987""/>
- </bpmndi:BPMNEdge>"
 
 	writer
 		tag: self diagramNamespace , 'BPMNEdge'
-		attributes: (Array with: 'bpmnElement'
-				 -> (anElement model printIdType , anElement model uuid asString))
+		attributes: (Array with: 'bpmnElement' -> (anElement model printIdType , anElement model uuid asString))
 		with: [
-			writer tag: 'di:waypoint' attributes: (Array
-					 with: 'x' -> anElement source diagramElement position x asString
-					 with: 'y' -> anElement source diagramElement position y asString).
-			writer tag: 'di:waypoint' attributes: (Array
-					 with: 'x' -> anElement target diagramElement position x asString
-					 with: 'y' -> anElement target diagramElement position y asString) ]
+				(self waypointsForDiagramFlow: anElement) do: [ :eachPoint |
+					writer tag: 'di:waypoint' attributes: (Array with: 'x' -> eachPoint x asString with: 'y' -> eachPoint y asString) ] ]
 ]
 
 { #category : 'initialization' }
@@ -221,7 +221,7 @@ OPBPMNXMLWriterVisitor >> visitElement: anElement [
 							                ifFalse: [ anElement nodes ].
 						poolElements do: [ :eachElement | self visitElement: eachElement ].
 						self visitBoundaryEventsFor: poolElements.
-						self visitAssociationsFor: poolElements.
+						self visitAssociationsFor: poolElements , self allFlows.
 						self allFlows do: [ :eachFlow | self visitFlow: eachFlow type: 'sequenceFlow' ].
 						self allFlows copy do: [ :eachFlow | self removeFlow: eachFlow ] ].
 				((anElement isKindOf: OPBPMNSemanticNodeModel) and: [ (anElement isKindOf: OPBPMNPoolModel) not ]) ifTrue: [
@@ -359,6 +359,7 @@ OPBPMNXMLWriterVisitor >> visitElementSubProcess: aSubProcess [
 				innerFlows addAll:
 					(self allFlows select: [ :eachFlow |
 						 (innerElements includes: eachFlow source) and: [ innerElements includes: eachFlow target ] ]).
+				self visitAssociationsFor: innerElements , innerFlows asArray.
 				innerFlows do: [ :each |
 						self visitFlow: each type: 'sequenceFlow'.
 						self removeFlow: each ] ]
@@ -421,12 +422,11 @@ OPBPMNXMLWriterVisitor >> visitParticipantRef: anElement [
 { #category : 'visiting' }
 OPBPMNXMLWriterVisitor >> visitSemantic: aRootElement [
 
-	| counter allNodes |
-	counter := 0.
+	| allNodes hasPools |
 	allNodes := aRootElement nodes.
-	allNodes do: [ :each | (each isKindOf: OPBPMNPoolModel) ifTrue: [ counter := counter + 1 ] ].
-	counter = 0
-		ifTrue: [
+	hasPools := allNodes anySatisfy: [ :each | each isKindOf: OPBPMNPoolModel ].
+	hasPools
+		ifFalse: [
 				writer
 					tag: self namespace , aRootElement printType
 					attributes:
@@ -437,16 +437,13 @@ OPBPMNXMLWriterVisitor >> visitSemantic: aRootElement [
 					with: [
 							allNodes do: [ :each | self visitElement: each ].
 							self visitBoundaryEventsFor: allNodes.
-							self visitAssociationsFor: allNodes.
+							self visitAssociationsFor: allNodes , self allFlows.
 							self allFlows do: [ :each | self visitFlow: each type: 'sequenceFlow' ] ] ]
-		ifFalse: [
+		ifTrue: [
 				| msgFlows |
-				msgFlows := (allNodes flatCollect: [ :eachNode |
-						             (eachNode isKindOf: OPBPMNSemanticNodeModel)
-							             ifTrue: [ eachNode flows select: [ :f | f isKindOf: OPBPMNMessageFlowModel ] ]
-							             ifFalse: [ #(  ) ] ]) asSet.
+				msgFlows := (aRootElement allElements select: [ :each | each isKindOf: OPBPMNMessageFlowModel ]) asSet.
 				msgFlows do: [ :each | self addMessageFlow: each ].
-				allNodes do: [ :each | self visitElement: each ].
+				allNodes reject: [ :each | each isKindOf: OPBPMNAnnotationModel ] thenDo: [ :each | self visitElement: each ].
 				writer
 					tag: self namespace , 'collaboration'
 					attributes: (Array with: 'id' -> (String streamContents: [ :stream |
@@ -454,8 +451,20 @@ OPBPMNXMLWriterVisitor >> visitSemantic: aRootElement [
 									  stream << '_'.
 									  stream << aRootElement uuid asString ]))
 					with: [
-							allNodes do: [ :each | (each isKindOf: OPBPMNPoolModel) ifTrue: [ self visitParticipantRef: each ] ].
-							self allMessageFlows do: [ :each | self visitFlow: each type: 'messageFlow' ] ] ]
+							allNodes select: [ :each | each isKindOf: OPBPMNPoolModel ] thenDo: [ :each | self visitParticipantRef: each ].
+							self allMessageFlows do: [ :each | self visitFlow: each type: 'messageFlow' ].
+							allNodes select: [ :each | each isKindOf: OPBPMNAnnotationModel ] thenDo: [ :each | self visitElement: each ].
+							self visitAssociationsFor: allNodes , self allMessageFlows ] ]
+]
+
+{ #category : 'private' }
+OPBPMNXMLWriterVisitor >> waypointsForDiagramFlow: anElement [
+
+	| diagramElement |
+	diagramElement := anElement diagramElement.
+	^ diagramElement isRendered
+		  ifTrue: [ diagramElement roassalShape controlPoints ]
+		  ifFalse: [ diagramElement waypoints ]
 ]
 
 { #category : 'initialization' }

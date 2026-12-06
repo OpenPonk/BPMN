@@ -9,6 +9,32 @@ Class {
 	#tag : 'Writer'
 }
 
+{ #category : 'private' }
+OPBPMNXMLWriterVisitorTest >> bpmnEdgeFor: aModel in: aDocument [
+
+	| expectedId |
+	expectedId := '_6-' , aModel uuid asString.
+	^ (aDocument allElementsNamed: 'bpmndi:BPMNEdge') detect: [ :each | (each attributeAt: 'bpmnElement') = expectedId ]
+]
+
+{ #category : 'private' }
+OPBPMNXMLWriterVisitorTest >> openDiagramControllerFor: aModel [
+
+	| project projectController controller |
+	project := OPProject named: 'Test'.
+	project addModel: aModel.
+	projectController := OPProjectController forProject: project.
+	controller := OPBPMNDiagramController new.
+	projectController addDiagramController: controller.
+	controller model: aModel.
+	controller diagramElement: (OPOpenPonkDiagram forModelElement: aModel).
+	controller canvasPresenter: (OPHeadlessCanvasPresenter new
+			 canvas: RSCanvas new;
+			 yourself).
+	controller showAllElements.
+	^ controller
+]
+
 { #category : 'tests' }
 OPBPMNXMLWriterVisitorTest >> testActivityIncomingContainsOnlySequenceFlows [
 
@@ -106,6 +132,161 @@ OPBPMNXMLWriterVisitorTest >> testCustomNamespacePrefix [
 	self
 		assert: (xml includesSubstring: '<semantic:task name="Custom"')
 		description: 'Visitor must use custom namespace prefix when configured'
+]
+
+{ #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportAnnotationAssociatedWithSequenceFlowBothDirectionsAndBentWaypoints [
+
+	| model taskA taskB sequenceFlow annotationToFlow flowToAnnotation associationToFlow associationFromFlow controller flowShape assocShape xml document associationElements flowElement assocToFlowEdge assocFromFlowEdge flowEdge |
+	model := OPBPMNModel new
+		         name: 'Annotated Flow';
+		         yourself.
+	taskA := OPBPMNActivityModel new
+		         name: 'Task A';
+		         yourself.
+	taskB := OPBPMNActivityModel new
+		         name: 'Task B';
+		         yourself.
+	sequenceFlow := OPBPMNFlowModel from: taskA to: taskB.
+	taskA addFlow: sequenceFlow.
+	taskB addFlow: sequenceFlow.
+	annotationToFlow := OPBPMNAnnotationModel new
+		                    text: 'Note to flow';
+		                    yourself.
+	flowToAnnotation := OPBPMNAnnotationModel new
+		                    text: 'Note from flow';
+		                    yourself.
+	associationToFlow := OPBPMNAssociationModel from: annotationToFlow to: sequenceFlow.
+	annotationToFlow addAssociation: associationToFlow.
+	sequenceFlow addAssociation: associationToFlow.
+	associationFromFlow := OPBPMNAssociationModel from: sequenceFlow to: flowToAnnotation.
+	sequenceFlow addAssociation: associationFromFlow.
+	flowToAnnotation addAssociation: associationFromFlow.
+	model
+		add: taskA;
+		add: taskB;
+		add: annotationToFlow;
+		add: flowToAnnotation.
+
+	controller := self openDiagramControllerFor: model.
+	flowShape := (controller controllerForModel: sequenceFlow) diagramElement.
+	flowShape roassalShape innerControlPoints: { (150 @ 40) }.
+	flowShape roassalShape update.
+	assocShape := (controller controllerForModel: associationToFlow) diagramElement.
+	assocShape roassalShape innerControlPoints: { (120 @ 10) }.
+	assocShape roassalShape update.
+
+	xml := OPBPMNXMLWriter toString: controller.
+	document := XMLDOMParser parse: xml.
+
+	associationElements := document allElementsNamed: 'bpmn:association'.
+	self assert: associationElements size equals: 2.
+	flowElement := (document allElementsNamed: 'bpmn:sequenceFlow') first.
+	self assert: (flowElement attributeAt: 'id') equals: '_6-' , sequenceFlow uuid asString.
+	self
+		assert: (associationElements count: [ :each |
+					 (each attributeAt: 'id') = ('_6-' , associationToFlow uuid asString) and: [
+							 (each attributeAt: 'sourceRef') = ('_6-' , annotationToFlow uuid asString) and: [
+								 (each attributeAt: 'targetRef') = ('_6-' , sequenceFlow uuid asString) ] ] ])
+		equals: 1.
+	self
+		assert: (associationElements count: [ :each |
+					 (each attributeAt: 'id') = ('_6-' , associationFromFlow uuid asString) and: [
+							 (each attributeAt: 'sourceRef') = ('_6-' , sequenceFlow uuid asString) and: [
+								 (each attributeAt: 'targetRef') = ('_6-' , flowToAnnotation uuid asString) ] ] ])
+		equals: 1.
+
+	flowEdge := self bpmnEdgeFor: sequenceFlow in: document.
+	self assert: (flowEdge allElementsNamed: 'di:waypoint') size equals: 3.
+	assocToFlowEdge := self bpmnEdgeFor: associationToFlow in: document.
+	self assert: (assocToFlowEdge allElementsNamed: 'di:waypoint') size equals: 3.
+	assocFromFlowEdge := self bpmnEdgeFor: associationFromFlow in: document.
+	self assert: (assocFromFlowEdge allElementsNamed: 'di:waypoint') size equals: 2
+]
+
+{ #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportAnnotationAssociatedWithWhiteBoxMessageFlow [
+
+	| model poolA poolB taskA taskB messageFlow rootAnnotation poolAnnotation rootAssociation poolAssociation controller xml document collaboration messageFlows allAssociations |
+	model := OPBPMNModel new
+		         name: 'White-Box Message Flow Collaboration';
+		         yourself.
+	poolA := OPBPMNPoolModel new
+		         name: 'Sender Pool';
+		         yourself.
+	poolB := OPBPMNPoolModel new
+		         name: 'Receiver Pool';
+		         yourself.
+	taskA := OPBPMNActivityModel new
+		         name: 'Send Order';
+		         yourself.
+	taskB := OPBPMNActivityModel new
+		         name: 'Receive Order';
+		         yourself.
+	poolA add: taskA.
+	poolB add: taskB.
+	messageFlow := OPBPMNMessageFlowModel from: taskA to: taskB.
+	messageFlow name: 'Order Message'.
+	taskA addFlow: messageFlow.
+	taskB addFlow: messageFlow.
+	rootAnnotation := OPBPMNAnnotationModel new
+		                  text: 'Protocol note';
+		                  yourself.
+	rootAssociation := OPBPMNAssociationModel from: rootAnnotation to: messageFlow.
+	rootAnnotation addAssociation: rootAssociation.
+	messageFlow addAssociation: rootAssociation.
+	poolAnnotation := OPBPMNAnnotationModel new
+		                  text: 'Internal note';
+		                  yourself.
+	poolA add: poolAnnotation.
+	poolAssociation := OPBPMNAssociationModel from: messageFlow to: poolAnnotation.
+	messageFlow addAssociation: poolAssociation.
+	poolAnnotation addAssociation: poolAssociation.
+	model
+		add: poolA;
+		add: poolB;
+		add: rootAnnotation.
+
+	controller := self openDiagramControllerFor: model.
+	xml := OPBPMNXMLWriter toString: controller.
+	document := XMLDOMParser parse: xml.
+
+	collaboration := (document allElementsNamed: 'bpmn:collaboration') first.
+	messageFlows := collaboration allElementsNamed: 'bpmn:messageFlow'.
+	self assert: messageFlows size equals: 1.
+	self assert: (messageFlows first attributeAt: 'id') equals: '_6-' , messageFlow uuid asString.
+	self assert: (messageFlows first attributeAt: 'sourceRef') equals: '_6-' , taskA uuid asString.
+	self assert: (messageFlows first attributeAt: 'targetRef') equals: '_6-' , taskB uuid asString.
+
+	self
+		assertCollection: ((collaboration allElementsNamed: 'bpmn:textAnnotation') collect: [ :each | each attributeAt: 'id' ])
+		hasSameElements: { ('_6-' , rootAnnotation uuid asString) }.
+	self
+		assertCollection: ((collaboration allElementsNamed: 'bpmn:association') collect: [ :each | each attributeAt: 'id' ])
+		hasSameElements: { ('_6-' , rootAssociation uuid asString) }.
+
+	allAssociations := document allElementsNamed: 'bpmn:association'.
+	self assert: allAssociations size equals: 2.
+	self
+		assert: (allAssociations count: [ :each |
+					 (each attributeAt: 'id') = ('_6-' , rootAssociation uuid asString) and: [
+							 (each attributeAt: 'sourceRef') = ('_6-' , rootAnnotation uuid asString) and: [
+								 (each attributeAt: 'targetRef') = ('_6-' , messageFlow uuid asString) ] ] ])
+		equals: 1.
+	self
+		assert: (allAssociations count: [ :each |
+					 (each attributeAt: 'id') = ('_6-' , poolAssociation uuid asString) and: [
+							 (each attributeAt: 'sourceRef') = ('_6-' , messageFlow uuid asString) and: [
+								 (each attributeAt: 'targetRef') = ('_6-' , poolAnnotation uuid asString) ] ] ])
+		equals: 1.
+
+	{
+		messageFlow.
+		rootAssociation.
+		poolAssociation } do: [ :eachEdgeModel |
+			| bpmnEdge |
+			bpmnEdge := self bpmnEdgeFor: eachEdgeModel in: document.
+			self assert: (bpmnEdge allElementsNamed: 'di:waypoint') size equals: 2 ]
 ]
 
 { #category : 'tests' }
@@ -229,6 +410,98 @@ OPBPMNXMLWriterVisitorTest >> testExportCollapsedSubProcessDoesNotCrash [
 			               stream nextPutAll: subProcess uuid asString.
 			               stream nextPutAll: '"/>' ].
 	self assert: xmlContent equals: expectedXml
+]
+
+{ #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportDataObjectAssociatedWithSequenceFlowInPoolAndSubProcess [
+
+	| model pool lane taskA taskB poolFlow poolDataObject poolAssociation subProcess innerTaskA innerTaskB subFlow subDataObject subDataAssociation subAnnotation subAnnotationAssociation controller xml document subProcessElement allAssociations |
+	model := OPBPMNModel new
+		         name: 'DataObject Flow Associations';
+		         yourself.
+	pool := OPBPMNPoolModel new
+		        name: 'Fulfillment';
+		        yourself.
+	lane := OPBPMNLaneModel new
+		        name: 'Operations';
+		        yourself.
+	pool addLane: lane.
+	taskA := OPBPMNActivityModel new
+		         name: 'Prepare';
+		         yourself.
+	taskB := OPBPMNActivityModel new
+		         name: 'Ship';
+		         yourself.
+	poolFlow := OPBPMNFlowModel from: taskA to: taskB.
+	taskA addFlow: poolFlow.
+	taskB addFlow: poolFlow.
+	poolDataObject := OPBPMNDataObjectModel new
+		                  name: 'Shipping Label';
+		                  yourself.
+	poolAssociation := OPBPMNAssociationModel from: poolDataObject to: poolFlow.
+	poolDataObject addAssociation: poolAssociation.
+	poolFlow addAssociation: poolAssociation.
+	subProcess := OPBPMNSubProcessModel new
+		              name: 'Pack Order';
+		              yourself.
+	innerTaskA := OPBPMNActivityModel new
+		              name: 'Pick';
+		              yourself.
+	innerTaskB := OPBPMNActivityModel new
+		              name: 'Box';
+		              yourself.
+	subFlow := OPBPMNFlowModel from: innerTaskA to: innerTaskB.
+	innerTaskA addFlow: subFlow.
+	innerTaskB addFlow: subFlow.
+	subDataObject := OPBPMNDataObjectModel new
+		                 name: 'Packing Slip';
+		                 yourself.
+	subDataAssociation := OPBPMNAssociationModel from: subFlow to: subDataObject.
+	subFlow addAssociation: subDataAssociation.
+	subDataObject addAssociation: subDataAssociation.
+	subAnnotation := OPBPMNAnnotationModel new
+		                 text: 'SubProcess note';
+		                 yourself.
+	subAnnotationAssociation := OPBPMNAssociationModel from: subAnnotation to: subFlow.
+	subAnnotation addAssociation: subAnnotationAssociation.
+	subFlow addAssociation: subAnnotationAssociation.
+	subProcess
+		add: innerTaskA;
+		add: innerTaskB;
+		add: subDataObject;
+		add: subAnnotation.
+	lane
+		add: taskA;
+		add: taskB;
+		add: poolDataObject;
+		add: subProcess.
+	model add: pool.
+
+	controller := self openDiagramControllerFor: model.
+	xml := OPBPMNXMLWriter toString: controller.
+	document := XMLDOMParser parse: xml.
+
+	allAssociations := document allElementsNamed: 'bpmn:association'.
+	self assert: allAssociations size equals: 3.
+	subProcessElement := (document allElementsNamed: 'bpmn:subProcess') first.
+	self
+		assertCollection: ((subProcessElement allElementsNamed: 'bpmn:association') collect: [ :each | each attributeAt: 'id' ])
+		hasSameElements: {
+				('_6-' , subDataAssociation uuid asString).
+				('_6-' , subAnnotationAssociation uuid asString) }.
+	self
+		assert: (allAssociations count: [ :each |
+					 (each attributeAt: 'id') = ('_6-' , poolAssociation uuid asString) and: [
+							 (each attributeAt: 'sourceRef') = ('_6-' , poolDataObject uuid asString) and: [
+								 (each attributeAt: 'targetRef') = ('_6-' , poolFlow uuid asString) ] ] ])
+		equals: 1.
+	{
+		poolAssociation.
+		subDataAssociation.
+		subAnnotationAssociation } do: [ :eachAssoc |
+			| bpmnEdge |
+			bpmnEdge := self bpmnEdgeFor: eachAssoc in: document.
+			self assert: (bpmnEdge allElementsNamed: 'di:waypoint') size equals: 2 ]
 ]
 
 { #category : 'tests' }
@@ -438,6 +711,53 @@ OPBPMNXMLWriterVisitorTest >> testExportPoollessModelExportsAssociationsDataFlow
 ]
 
 { #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportRootAnnotationAssociatedWithPoolSequenceFlowHasNoDuplicates [
+
+	| model pool taskA taskB sequenceFlow rootAnnotation association controller xml document associationElements collaboration |
+	model := OPBPMNModel new
+		         name: 'Root Annotation on Pool Flow';
+		         yourself.
+	pool := OPBPMNPoolModel new
+		        name: 'Main Pool';
+		        yourself.
+	taskA := OPBPMNActivityModel new
+		         name: 'Task A';
+		         yourself.
+	taskB := OPBPMNActivityModel new
+		         name: 'Task B';
+		         yourself.
+	sequenceFlow := OPBPMNFlowModel from: taskA to: taskB.
+	taskA addFlow: sequenceFlow.
+	taskB addFlow: sequenceFlow.
+	pool
+		add: taskA;
+		add: taskB.
+	rootAnnotation := OPBPMNAnnotationModel new
+		                  text: 'Cross-scope note';
+		                  yourself.
+	association := OPBPMNAssociationModel from: rootAnnotation to: sequenceFlow.
+	rootAnnotation addAssociation: association.
+	sequenceFlow addAssociation: association.
+	model
+		add: pool;
+		add: rootAnnotation.
+
+	controller := self openDiagramControllerFor: model.
+	xml := OPBPMNXMLWriter toString: controller.
+	document := XMLDOMParser parse: xml.
+
+	collaboration := (document allElementsNamed: 'bpmn:collaboration') first.
+	self
+		assertCollection: ((collaboration allElementsNamed: 'bpmn:textAnnotation') collect: [ :each | each attributeAt: 'id' ])
+		hasSameElements: { ('_6-' , rootAnnotation uuid asString) }.
+	associationElements := document allElementsNamed: 'bpmn:association'.
+	self assert: associationElements size equals: 1.
+	self assert: (associationElements first attributeAt: 'id') equals: '_6-' , association uuid asString.
+	self assert: (associationElements first attributeAt: 'sourceRef') equals: '_6-' , rootAnnotation uuid asString.
+	self assert: (associationElements first attributeAt: 'targetRef') equals: '_6-' , sequenceFlow uuid asString
+]
+
+{ #category : 'tests' }
 OPBPMNXMLWriterVisitorTest >> testExportSubProcessExportsBoundaryEventAttachedToInnerTask [
 
 	| subProcess innerTask boundaryEvent visitor xml expectedIdFragment expectedRefFragment |
@@ -618,7 +938,7 @@ OPBPMNXMLWriterVisitorTest >> testVisitDefinitionsIncludesTargetNamespace [
 { #category : 'tests' }
 OPBPMNXMLWriterVisitorTest >> testVisitDiagramAssociationProducesBpmnEdge [
 
-	| association sourceModel targetModel mockSourceElement mockTargetElement sourceController targetController associationController viewModel visitor xmlContent expectedXml |
+	| association sourceModel targetModel sourceController targetController associationController associationShape viewModel visitor xmlContent expectedXml |
 	sourceModel := OPBPMNActivityModel new.
 	targetModel := OPBPMNAnnotationModel new.
 
@@ -626,25 +946,23 @@ OPBPMNXMLWriterVisitorTest >> testVisitDiagramAssociationProducesBpmnEdge [
 	association source: sourceModel.
 	association target: targetModel.
 
-	mockSourceElement := Mock new.
-	mockSourceElement stub position willReturn: 10.0 @ 20.0.
-
-	mockTargetElement := Mock new.
-	mockTargetElement stub position willReturn: 100.0 @ 200.0.
-
 	sourceController := OPBPMNActivityController new.
-	sourceController diagramElement: mockSourceElement.
-
 	targetController := OPBPMNAnnotationController new.
-	targetController diagramElement: mockTargetElement.
 
 	viewModel := OPBPMNAssociationViewModel new.
 	viewModel model: association.
+
+	associationShape := OPBPMNAssociationShape new.
+	associationShape waypoints: {
+			(10.0 @ 20.0).
+			(50.0 @ 60.0).
+			(100.0 @ 200.0) }.
 
 	associationController := OPBPMNAssociationController new.
 	associationController viewModel: viewModel.
 	associationController source: sourceController.
 	associationController target: targetController.
+	associationController diagramElement: associationShape.
 
 	visitor := OPBPMNXMLWriterVisitor new.
 	visitor visitDiagramElement: associationController.
@@ -658,6 +976,8 @@ OPBPMNXMLWriterVisitorTest >> testVisitDiagramAssociationProducesBpmnEdge [
 			               stream nextPutAll: '">'.
 			               stream cr.
 			               stream nextPutAll: '    <di:waypoint x="10.0" y="20.0"/>'.
+			               stream cr.
+			               stream nextPutAll: '    <di:waypoint x="50.0" y="60.0"/>'.
 			               stream cr.
 			               stream nextPutAll: '    <di:waypoint x="100.0" y="200.0"/>'.
 			               stream cr.
