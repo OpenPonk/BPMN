@@ -24,7 +24,7 @@ OPBPMNRoassalIconFactory class >> activityIconForType: aType [
 OPBPMNRoassalIconFactory class >> activityManual [
 
 	| border palm f1 f2 f3 |
-	border := self blackBorderWidth: 1.2.
+	border := self inkBorderWidth: 1.2.
 	palm := RSPolygon new
 		        points: {
 				        (-8.8 @ 5.7).
@@ -37,23 +37,23 @@ OPBPMNRoassalIconFactory class >> activityManual [
 				        (8.6 @ -1.1).
 				        (8.6 @ 4.6).
 				        (7.5 @ 5.7) };
-		        color: Color white;
+		        color: self surfaceColor;
 		        border: border;
 		        yourself.
 	f1 := RSLine new
 		      startPoint: 0.6 @ -0.2;
 		      endPoint: 8.4 @ -0.2;
-		      border: (self blackBorderWidth: 1.0);
+		      border: (self inkBorderWidth: 1.0);
 		      yourself.
 	f2 := RSLine new
 		      startPoint: 0.6 @ 1.8;
 		      endPoint: 8.4 @ 1.8;
-		      border: (self blackBorderWidth: 1.0);
+		      border: (self inkBorderWidth: 1.0);
 		      yourself.
 	f3 := RSLine new
 		      startPoint: 0.6 @ 3.7;
 		      endPoint: 8.4 @ 3.7;
-		      border: (self blackBorderWidth: 1.0);
+		      border: (self inkBorderWidth: 1.0);
 		      yourself.
 	^ self
 		  compositeWith: {
@@ -112,7 +112,7 @@ OPBPMNRoassalIconFactory class >> activityService [
 OPBPMNRoassalIconFactory class >> activityUser [
 
 	| border body leftLine rightLine head hair |
-	border := self blackBorderWidth: 1.2.
+	border := self inkBorderWidth: 1.2.
 	body := RSPolygon new
 		        points: {
 				        (-7.2 @ 7.7).
@@ -123,23 +123,23 @@ OPBPMNRoassalIconFactory class >> activityUser [
 				        (5.1 @ 1.3).
 				        (7.2 @ 4.0).
 				        (7.2 @ 7.7) };
-		        color: Color white;
+		        color: self surfaceColor;
 		        border: border;
 		        yourself.
 	leftLine := RSLine new
 		            startPoint: -4.0 @ 4.0;
 		            endPoint: -4.0 @ 7.7;
-		            border: (self blackBorderWidth: 1.0);
+		            border: (self inkBorderWidth: 1.0);
 		            yourself.
 	rightLine := RSLine new
 		             startPoint: 4.0 @ 4.0;
 		             endPoint: 4.0 @ 7.7;
-		             border: (self blackBorderWidth: 1.0);
+		             border: (self inkBorderWidth: 1.0);
 		             yourself.
 	head := RSCircle new
 		        position: 0 @ -3.6;
 		        size: 7.3;
-		        color: Color white;
+		        color: self surfaceColor;
 		        border: border;
 		        yourself.
 	hair := RSPolygon new
@@ -150,7 +150,7 @@ OPBPMNRoassalIconFactory class >> activityUser [
 				        (2.0 @ -6.8).
 				        (3.4 @ -4.5).
 				        (0 @ -5.3) };
-		        color: Color black;
+		        color: self inkColor;
 		        border: nil;
 		        yourself.
 	^ self
@@ -161,16 +161,6 @@ OPBPMNRoassalIconFactory class >> activityUser [
 				  head.
 				  hair }
 		  extent: 18 @ 18
-]
-
-{ #category : 'building - common' }
-OPBPMNRoassalIconFactory class >> blackBorderWidth: aNumber [
-	^ RSBorder new
-		color: Color black;
-		width: aNumber;
-		capRound;
-		joinRound;
-		yourself
 ]
 
 { #category : 'dispatching' }
@@ -205,21 +195,22 @@ OPBPMNRoassalIconFactory class >> compositeWith: aShapeCollection extent: anExte
 
 { #category : 'dispatching' }
 OPBPMNRoassalIconFactory class >> dataObjectIconForType: aType fillColor: aFillColor borderColor: aBorderColor [
-	| resolvedFill resolvedBorder |
+
+	| theme resolvedFill resolvedBorder |
+	theme := self diagramTheme.
 	resolvedFill := (aFillColor isNil or: [ aFillColor = Color transparent ])
-		ifTrue: [ Color white ]
-		ifFalse: [ aFillColor ].
+		                ifTrue: [ theme surfaceColor ]
+		                ifFalse: [ theme adaptFillColor: aFillColor ].
 	resolvedBorder := (aBorderColor isNil or: [ aBorderColor = Color transparent ])
-		ifTrue: [ Color black ]
-		ifFalse: [ aBorderColor ].
+		                  ifTrue: [ theme inkColor ]
+		                  ifFalse: [ theme adaptStrokeColor: aBorderColor ].
 	aType = OPBPMNNodeType DataObject ifTrue: [
 		^ self dataObjectPageWithArrow: nil fillColor: resolvedFill borderColor: resolvedBorder ].
 	aType = OPBPMNNodeType DataInput ifTrue: [
 		^ self dataObjectPageWithArrow: false fillColor: resolvedFill borderColor: resolvedBorder ].
 	aType = OPBPMNNodeType DataOutput ifTrue: [
 		^ self dataObjectPageWithArrow: true fillColor: resolvedFill borderColor: resolvedBorder ].
-	aType = OPBPMNNodeType DataStore ifTrue: [
-		^ self dataStoreWithFillColor: resolvedFill borderColor: resolvedBorder ].
+	aType = OPBPMNNodeType DataStore ifTrue: [ ^ self dataStoreWithFillColor: resolvedFill borderColor: resolvedBorder ].
 	^ OPBPMNUnknownNodeTypeError signalForType: aType
 ]
 
@@ -264,7 +255,7 @@ OPBPMNRoassalIconFactory class >> dataObjectPageWithArrow: anArrowFilledBooleanO
 						         (-14.3 @ -11.6) };
 				         color: (anArrowFilledBooleanOrNil
 						          ifTrue: [ aBorderColor ]
-						          ifFalse: [ Color white ]);
+						          ifFalse: [ self surfaceColor ]);
 				         border: (RSBorder new
 						          color: aBorderColor;
 						          width: 1.3;
@@ -319,6 +310,12 @@ OPBPMNRoassalIconFactory class >> dataStoreWithFillColor: aFillColor borderColor
 ]
 
 { #category : 'building - common' }
+OPBPMNRoassalIconFactory class >> diagramTheme [
+
+	^ OPDiagramTheme current
+]
+
+{ #category : 'building - common' }
 OPBPMNRoassalIconFactory class >> emptyIcon [
 	^ RSComposite new
 ]
@@ -339,25 +336,30 @@ OPBPMNRoassalIconFactory class >> endEventIconForType: aType [
 
 { #category : 'building - common' }
 OPBPMNRoassalIconFactory class >> envelopeWidth: aWidth height: aHeight filled: aBoolean [
+
 	| halfW halfH box flap lineBorder |
 	halfW := aWidth / 2.0.
 	halfH := aHeight / 2.0.
 	lineBorder := aBoolean
-		ifTrue: [ self whiteBorderWidth: 1.3 ]
-		ifFalse: [ self blackBorderWidth: 1.2 ].
+		              ifTrue: [ self surfaceBorderWidth: 1.3 ]
+		              ifFalse: [ self inkBorderWidth: 1.2 ].
 	box := RSBox new
-		extent: aWidth @ aHeight;
-		color: (aBoolean ifTrue: [ Color black ] ifFalse: [ Color white ]);
-		border: (self blackBorderWidth: 1.2);
-		yourself.
+		       extent: aWidth @ aHeight;
+		       color: (self fillColorForFilled: aBoolean);
+		       border: (self inkBorderWidth: 1.2);
+		       yourself.
 	flap := RSPolyline new
-		controlPoints: {
-			halfW negated @ halfH negated .
-			0 @ 1 .
-			halfW @ halfH negated };
-		border: lineBorder;
-		yourself.
-	^ self compositeWith: { box . flap } extent: (aWidth + 2) @ (aHeight + 2)
+		        controlPoints: {
+				        (halfW negated @ halfH negated).
+				        (0 @ 1).
+				        (halfW @ halfH negated) };
+		        border: lineBorder;
+		        yourself.
+	^ self
+		  compositeWith: {
+				  box.
+				  flap }
+		  extent: aWidth + 2 @ (aHeight + 2)
 ]
 
 { #category : 'building - event' }
@@ -378,10 +380,8 @@ OPBPMNRoassalIconFactory class >> eventCancel: aBoolean [
 				           (-7.7 @ 5.5).
 				           (-2.2 @ 0).
 				           (-7.7 @ -5.5) };
-		           color: (aBoolean
-				            ifTrue: [ Color black ]
-				            ifFalse: [ Color white ]);
-		           border: (self blackBorderWidth: 1.2);
+		           color: (self fillColorForFilled: aBoolean);
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -390,10 +390,8 @@ OPBPMNRoassalIconFactory class >> eventCancel: aBoolean [
 OPBPMNRoassalIconFactory class >> eventCompensation: aBoolean [
 
 	| fillColor border t1 t2 |
-	fillColor := aBoolean
-		             ifTrue: [ Color black ]
-		             ifFalse: [ Color white ].
-	border := self blackBorderWidth: 1.2.
+	fillColor := self fillColorForFilled: aBoolean.
+	border := self inkBorderWidth: 1.2.
 	t1 := RSPolygon new
 		      points: {
 				      (-7.2 @ 0).
@@ -423,14 +421,14 @@ OPBPMNRoassalIconFactory class >> eventCondition [
 	| box lines |
 	box := RSBox new
 		       extent: 13 @ 16.5;
-		       color: Color white;
-		       border: (self blackBorderWidth: 1.2);
+		       color: self surfaceColor;
+		       border: (self inkBorderWidth: 1.2);
 		       yourself.
 	lines := #( -5.0 -1.7 1.7 5.0 ) collect: [ :eachY |
 			         RSLine new
 				         startPoint: -3.9 @ eachY;
 				         endPoint: 3.9 @ eachY;
-				         border: (self blackBorderWidth: 1.0);
+				         border: (self inkBorderWidth: 1.0);
 				         yourself ].
 	^ self compositeWith: { box } , lines extent: 18 @ 18
 ]
@@ -447,10 +445,8 @@ OPBPMNRoassalIconFactory class >> eventError: aBoolean [
 				           (6.6 @ -7.2).
 				           (2.4 @ 6.4).
 				           (-2.4 @ -0.4) };
-		           color: (aBoolean
-				            ifTrue: [ Color black ]
-				            ifFalse: [ Color white ]);
-		           border: (self blackBorderWidth: 1.2);
+		           color: (self fillColorForFilled: aBoolean);
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -465,10 +461,8 @@ OPBPMNRoassalIconFactory class >> eventEscalation: aBoolean [
 				           (5.5 @ 6.0).
 				           (0 @ 1.1).
 				           (-5.5 @ 6.0) };
-		           color: (aBoolean
-				            ifTrue: [ Color black ]
-				            ifFalse: [ Color white ]);
-		           border: (self blackBorderWidth: 1.2);
+		           color: (self fillColorForFilled: aBoolean);
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -486,10 +480,8 @@ OPBPMNRoassalIconFactory class >> eventLink: aBoolean [
 				           (1.1 @ 7.2).
 				           (1.1 @ 3.3).
 				           (-7.7 @ 3.3) };
-		           color: (aBoolean
-				            ifTrue: [ Color black ]
-				            ifFalse: [ Color white ]);
-		           border: (self blackBorderWidth: 1.2);
+		           color: (self fillColorForFilled: aBoolean);
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -505,10 +497,8 @@ OPBPMNRoassalIconFactory class >> eventMultiple: aBoolean [
 				           (5.0 @ 7.2).
 				           (-5.0 @ 7.2).
 				           (-7.7 @ -2.2) };
-		           color: (aBoolean
-				            ifTrue: [ Color black ]
-				            ifFalse: [ Color white ]);
-		           border: (self blackBorderWidth: 1.2);
+		           color: (self fillColorForFilled: aBoolean);
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -531,8 +521,8 @@ OPBPMNRoassalIconFactory class >> eventParallelMultiple [
 				           (-7.7 @ 2.4).
 				           (-7.7 @ -2.4).
 				           (-2.4 @ -2.4) };
-		           color: Color white;
-		           border: (self blackBorderWidth: 1.2);
+		           color: self surfaceColor;
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -546,10 +536,8 @@ OPBPMNRoassalIconFactory class >> eventSignal: aBoolean [
 				           (0 @ -7.7).
 				           (7.7 @ 6.6).
 				           (-7.7 @ 6.6) };
-		           color: (aBoolean
-				            ifTrue: [ Color black ]
-				            ifFalse: [ Color white ]);
-		           border: (self blackBorderWidth: 1.2);
+		           color: (self fillColorForFilled: aBoolean);
+		           border: (self inkBorderWidth: 1.2);
 		           yourself.
 	^ self compositeWith: { polygon } extent: 18 @ 18
 ]
@@ -560,8 +548,8 @@ OPBPMNRoassalIconFactory class >> eventTerminate [
 	| circle |
 	circle := RSCircle new
 		          size: 20;
-		          color: Color black;
-		          border: (self blackBorderWidth: 1.0);
+		          color: self inkColor;
+		          border: (self inkBorderWidth: 1.0);
 		          yourself.
 	^ self compositeWith: { circle } extent: 22 @ 22
 ]
@@ -573,8 +561,8 @@ OPBPMNRoassalIconFactory class >> eventTimer [
 	shapes := OrderedCollection new.
 	circle := RSCircle new
 		          size: 18;
-		          color: Color white;
-		          border: (self blackBorderWidth: 1.2);
+		          color: self surfaceColor;
+		          border: (self inkBorderWidth: 1.2);
 		          yourself.
 	shapes add: circle.
 	0 to: 11 do: [ :eachTick |
@@ -586,24 +574,32 @@ OPBPMNRoassalIconFactory class >> eventTimer [
 			shapes add: (RSLine new
 					 startPoint: p1;
 					 endPoint: p2;
-					 border: (self blackBorderWidth: 1.0);
+					 border: (self inkBorderWidth: 1.0);
 					 yourself) ].
 	hands := RSPolyline new
 		         controlPoints: {
 				         (0 @ -5.5).
 				         (0 @ 0).
 				         (4.4 @ 0) };
-		         border: (self blackBorderWidth: 1.3);
+		         border: (self inkBorderWidth: 1.3);
 		         yourself.
 	shapes add: hands.
 	^ self compositeWith: shapes extent: 20 @ 20
+]
+
+{ #category : 'building - common' }
+OPBPMNRoassalIconFactory class >> fillColorForFilled: aBoolean [
+
+	^ aBoolean
+		  ifTrue: [ self inkColor ]
+		  ifFalse: [ self surfaceColor ]
 ]
 
 { #category : 'building - gateway' }
 OPBPMNRoassalIconFactory class >> gatewayComplex [
 
 	| border hLine vLine d1 d2 |
-	border := self blackBorderWidth: 2.2.
+	border := self inkBorderWidth: 2.2.
 	hLine := RSLine new
 		         startPoint: -8.8 @ 0;
 		         endPoint: 8.8 @ 0;
@@ -640,12 +636,12 @@ OPBPMNRoassalIconFactory class >> gatewayEvent [
 	outerCircle := RSCircle new
 		               size: 23;
 		               color: Color transparent;
-		               border: (self blackBorderWidth: 1.2);
+		               border: (self inkBorderWidth: 1.2);
 		               yourself.
 	innerCircle := RSCircle new
 		               size: 18;
 		               color: Color transparent;
-		               border: (self blackBorderWidth: 1.2);
+		               border: (self inkBorderWidth: 1.2);
 		               yourself.
 	pentagon := RSPolygon new
 		            points: {
@@ -655,7 +651,7 @@ OPBPMNRoassalIconFactory class >> gatewayEvent [
 				            (-3.1 @ 4.3).
 				            (-5.1 @ -1.7) };
 		            color: Color transparent;
-		            border: (self blackBorderWidth: 1.2);
+		            border: (self inkBorderWidth: 1.2);
 		            yourself.
 	^ self
 		  compositeWith: {
@@ -672,12 +668,12 @@ OPBPMNRoassalIconFactory class >> gatewayExclusive [
 	l1 := RSLine new
 		      startPoint: -6.6 @ -6.6;
 		      endPoint: 6.6 @ 6.6;
-		      border: (self blackBorderWidth: 3.0);
+		      border: (self inkBorderWidth: 3.0);
 		      yourself.
 	l2 := RSLine new
 		      startPoint: -6.6 @ 6.6;
 		      endPoint: 6.6 @ -6.6;
-		      border: (self blackBorderWidth: 3.0);
+		      border: (self inkBorderWidth: 3.0);
 		      yourself.
 	^ self
 		  compositeWith: {
@@ -704,7 +700,7 @@ OPBPMNRoassalIconFactory class >> gatewayInclusive [
 	circle := RSCircle new
 		          size: 20;
 		          color: Color transparent;
-		          border: (self blackBorderWidth: 2.5);
+		          border: (self inkBorderWidth: 2.5);
 		          yourself.
 	^ self compositeWith: { circle } extent: 22 @ 22
 ]
@@ -716,12 +712,12 @@ OPBPMNRoassalIconFactory class >> gatewayParallel [
 	hLine := RSLine new
 		         startPoint: -8.8 @ 0;
 		         endPoint: 8.8 @ 0;
-		         border: (self blackBorderWidth: 3.0);
+		         border: (self inkBorderWidth: 3.0);
 		         yourself.
 	vLine := RSLine new
 		         startPoint: 0 @ -8.8;
 		         endPoint: 0 @ 8.8;
-		         border: (self blackBorderWidth: 3.0);
+		         border: (self inkBorderWidth: 3.0);
 		         yourself.
 	^ self
 		  compositeWith: {
@@ -732,33 +728,53 @@ OPBPMNRoassalIconFactory class >> gatewayParallel [
 
 { #category : 'building - activity' }
 OPBPMNRoassalIconFactory class >> gearAt: aCenterPoint outerRadius: anOuterRadius innerRadius: anInnerRadius holeRadius: aHoleRadius teeth: aTeethCount [
+
 	| points step border gearPolygon holeCircle |
-	border := self blackBorderWidth: 1.1.
+	border := self inkBorderWidth: 1.1.
 	points := OrderedCollection new.
 	step := 360.0 / aTeethCount.
 	0 to: aTeethCount - 1 do: [ :eachIndex |
-		| baseAngle a1 a2 a3 a4 |
-		baseAngle := eachIndex * step.
-		a1 := (baseAngle - (step * 0.34)) degreesToRadians.
-		a2 := (baseAngle - (step * 0.18)) degreesToRadians.
-		a3 := (baseAngle + (step * 0.18)) degreesToRadians.
-		a4 := (baseAngle + (step * 0.34)) degreesToRadians.
-		points add: aCenterPoint + ((a1 cos * anInnerRadius) @ (a1 sin * anInnerRadius)).
-		points add: aCenterPoint + ((a2 cos * anOuterRadius) @ (a2 sin * anOuterRadius)).
-		points add: aCenterPoint + ((a3 cos * anOuterRadius) @ (a3 sin * anOuterRadius)).
-		points add: aCenterPoint + ((a4 cos * anInnerRadius) @ (a4 sin * anInnerRadius)) ].
+			| baseAngle a1 a2 a3 a4 |
+			baseAngle := eachIndex * step.
+			a1 := (baseAngle - (step * 0.34)) degreesToRadians.
+			a2 := (baseAngle - (step * 0.18)) degreesToRadians.
+			a3 := (baseAngle + (step * 0.18)) degreesToRadians.
+			a4 := (baseAngle + (step * 0.34)) degreesToRadians.
+			points add: aCenterPoint + (a1 cos * anInnerRadius @ (a1 sin * anInnerRadius)).
+			points add: aCenterPoint + (a2 cos * anOuterRadius @ (a2 sin * anOuterRadius)).
+			points add: aCenterPoint + (a3 cos * anOuterRadius @ (a3 sin * anOuterRadius)).
+			points add: aCenterPoint + (a4 cos * anInnerRadius @ (a4 sin * anInnerRadius)) ].
 	gearPolygon := RSPolygon new
-		points: points asArray;
-		color: Color white;
-		border: border;
-		yourself.
+		               points: points asArray;
+		               color: self surfaceColor;
+		               border: border;
+		               yourself.
 	holeCircle := RSCircle new
-		position: aCenterPoint;
-		size: aHoleRadius * 2.0;
-		color: Color white;
-		border: (self blackBorderWidth: 1.0);
-		yourself.
-	^ { gearPolygon . holeCircle }
+		              position: aCenterPoint;
+		              size: aHoleRadius * 2.0;
+		              color: self surfaceColor;
+		              border: (self inkBorderWidth: 1.0);
+		              yourself.
+	^ {
+		  gearPolygon.
+		  holeCircle }
+]
+
+{ #category : 'building - common' }
+OPBPMNRoassalIconFactory class >> inkBorderWidth: aNumber [
+
+	^ RSBorder new
+		  color: self inkColor;
+		  width: aNumber;
+		  capRound;
+		  joinRound;
+		  yourself
+]
+
+{ #category : 'building - common' }
+OPBPMNRoassalIconFactory class >> inkColor [
+
+	^ self diagramTheme inkColor
 ]
 
 { #category : 'dispatching' }
@@ -805,7 +821,7 @@ OPBPMNRoassalIconFactory class >> markerAdhoc [
 				         (-3.3 @ -2.8).
 				         (3.3 @ 2.8).
 				         (6.6 @ -1.7) };
-		         border: (self blackBorderWidth: 1.8);
+		         border: (self inkBorderWidth: 1.8);
 		         yourself.
 	^ self compositeWith: { tilde } extent: 16 @ 16
 ]
@@ -814,13 +830,13 @@ OPBPMNRoassalIconFactory class >> markerAdhoc [
 OPBPMNRoassalIconFactory class >> markerCompensation [
 
 	| border t1 t2 |
-	border := self blackBorderWidth: 1.2.
+	border := self inkBorderWidth: 1.2.
 	t1 := RSPolygon new
 		      points: {
 				      (-6.6 @ 0).
 				      (0 @ -5.0).
 				      (0 @ 5.0) };
-		      color: Color white;
+		      color: self surfaceColor;
 		      border: border;
 		      yourself.
 	t2 := RSPolygon new
@@ -828,7 +844,7 @@ OPBPMNRoassalIconFactory class >> markerCompensation [
 				      (0 @ 0).
 				      (6.6 @ -5.0).
 				      (6.6 @ 5.0) };
-		      color: Color white;
+		      color: self surfaceColor;
 		      border: border;
 		      yourself.
 	^ self
@@ -849,14 +865,14 @@ OPBPMNRoassalIconFactory class >> markerLoop [
 			             rad cos * 5.3 @ (rad sin * 5.3) ].
 	loopLine := RSPolyline new
 		            controlPoints: arcPoints;
-		            border: (self blackBorderWidth: 1.3);
+		            border: (self inkBorderWidth: 1.3);
 		            yourself.
 	arrowHead := RSPolyline new
 		             controlPoints: {
 				             (-2.6 @ 1.2).
 				             (-3.0 @ 4.3).
 				             (-6.2 @ 4.5) };
-		             border: (self blackBorderWidth: 1.3);
+		             border: (self inkBorderWidth: 1.3);
 		             yourself.
 	^ self
 		  compositeWith: {
@@ -869,7 +885,7 @@ OPBPMNRoassalIconFactory class >> markerLoop [
 OPBPMNRoassalIconFactory class >> markerParallel [
 
 	| border l1 l2 l3 |
-	border := self blackBorderWidth: 1.5.
+	border := self inkBorderWidth: 1.5.
 	l1 := RSLine new
 		      startPoint: -4.4 @ -5.5;
 		      endPoint: -4.4 @ 5.5;
@@ -897,7 +913,7 @@ OPBPMNRoassalIconFactory class >> markerParallel [
 OPBPMNRoassalIconFactory class >> markerSequential [
 
 	| border l1 l2 l3 |
-	border := self blackBorderWidth: 1.5.
+	border := self inkBorderWidth: 1.5.
 	l1 := RSLine new
 		      startPoint: -5.5 @ -4.4;
 		      endPoint: 5.5 @ -4.4;
@@ -927,18 +943,18 @@ OPBPMNRoassalIconFactory class >> markerSubProcess [
 	| box hLine vLine |
 	box := RSBox new
 		       extent: 13 @ 13;
-		       color: Color white;
-		       border: (self blackBorderWidth: 1.2);
+		       color: self surfaceColor;
+		       border: (self inkBorderWidth: 1.2);
 		       yourself.
 	hLine := RSLine new
 		         startPoint: -3.9 @ 0;
 		         endPoint: 3.9 @ 0;
-		         border: (self blackBorderWidth: 1.3);
+		         border: (self inkBorderWidth: 1.3);
 		         yourself.
 	vLine := RSLine new
 		         startPoint: 0 @ -3.9;
 		         endPoint: 0 @ 3.9;
-		         border: (self blackBorderWidth: 1.3);
+		         border: (self inkBorderWidth: 1.3);
 		         yourself.
 	^ self
 		  compositeWith: {
@@ -975,11 +991,18 @@ OPBPMNRoassalIconFactory class >> subProcessMarkerForType: aType [
 ]
 
 { #category : 'building - common' }
-OPBPMNRoassalIconFactory class >> whiteBorderWidth: aNumber [
+OPBPMNRoassalIconFactory class >> surfaceBorderWidth: aNumber [
+
 	^ RSBorder new
-		color: Color white;
-		width: aNumber;
-		capRound;
-		joinRound;
-		yourself
+		  color: self surfaceColor;
+		  width: aNumber;
+		  capRound;
+		  joinRound;
+		  yourself
+]
+
+{ #category : 'building - common' }
+OPBPMNRoassalIconFactory class >> surfaceColor [
+
+	^ self diagramTheme surfaceColor
 ]

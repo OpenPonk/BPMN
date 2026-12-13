@@ -14,9 +14,8 @@ OPBPMNEndEventShape >> createRoassalShape [
 
 	^ RSCircle new
 		  size: 40;
-		  borderColor: Color black;
 		  border: (RSBorder new
-				   color: Color black;
+				   color: self renderedBorderColor;
 				   width: 5);
 		  yourself
 ]

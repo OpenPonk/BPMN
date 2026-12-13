@@ -17,7 +17,10 @@ OPBPMNMessageFlowShape >> headMarker [
 				    with: 0 @ 5
 				    with: -5 @ 10
 				    with: 0 @ 0))
-		  color: (Color transparent);
+		  border: (RSBorder new
+				   color: self diagramTheme inkColor;
+				   width: 1);
+		  color: self diagramTheme surfaceColor;
 		  yourself
 ]
 
@@ -37,8 +40,16 @@ OPBPMNMessageFlowShape >> tailMarker [
 	^ RSCircle new
 		  size: 8;
 		  border: (RSBorder new
-				   color: (Color black);
+				   color: self diagramTheme inkColor;
 				   width: 1);
-		  color: (Color white);
+		  color: self diagramTheme surfaceColor;
 		  yourself
+]
+
+{ #category : 'rendering' }
+OPBPMNMessageFlowShape >> updateMarkersFromTheme [
+
+	roassalShape
+		markerStart: self tailMarker;
+		markerEnd: self headMarker
 ]

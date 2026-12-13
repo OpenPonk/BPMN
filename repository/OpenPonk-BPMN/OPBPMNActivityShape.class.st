@@ -17,19 +17,20 @@ Class {
 OPBPMNActivityShape >> createBorder [
 
 	self modelElement
-		ifNil: [ 
-			border := RSBorder new
-							width: 1;
-				          color: Color black ]
-		ifNotNil: [ 
-			self modelElement isCallActivity 
-				ifTrue: [ border width: 5 ]
-				ifFalse: [ border width: 1 ] ]
+		ifNil: [
+				border := RSBorder new
+					          width: 1;
+					          color: self renderedBorderColor ]
+		ifNotNil: [
+				border width: (self modelElement isCallActivity
+						 ifTrue: [ 5 ]
+						 ifFalse: [ 1 ]) ]
 ]
 
 { #category : 'connecting' }
 OPBPMNActivityShape >> createRoassalShape [
 
+	border color: self renderedBorderColor.
 	^ RSBox new
 		  extent: 110 @ 70;
 		  border: border;
@@ -41,6 +42,12 @@ OPBPMNActivityShape >> createRoassalShape [
 OPBPMNActivityShape >> createTypeIconShape [
 	self modelElement ifNil: [ ^ OPBPMNRoassalIconFactory emptyIcon ].
 	^ OPBPMNRoassalIconFactory activityIconForType: self modelElement type
+]
+
+{ #category : 'accessing' }
+OPBPMNActivityShape >> defaultFillColor [
+
+	^ Color fromHexString: 'f2f2f2'
 ]
 
 { #category : 'rendering' }
@@ -71,7 +78,7 @@ OPBPMNActivityShape >> removeRender [
 OPBPMNActivityShape >> renderShapeDetails [
 
 	labeled := OPRSLabeled new.
-	labeled color: Color black.
+	labeled color: self diagramTheme textColor.
 	labeled shapeBuilder wrapStrategy: (RSWrapStrategy new wrapMaxWidth: self wrapMaxWidth).
 	labeled location
 		inner;
@@ -81,11 +88,9 @@ OPBPMNActivityShape >> renderShapeDetails [
 	labeled text: ''.
 	roassalShape @ labeled.
 
-	icon := self createTypeIconShape.
+	icon := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	self canvas add: icon.
-	self attachIconShape.
-
-	self color: (Color fromHexString: 'f2f2f2')
+	self attachIconShape
 ]
 
 { #category : 'rendering' }
@@ -102,6 +107,13 @@ OPBPMNActivityShape >> textPadding [
 ]
 
 { #category : 'rendering' }
+OPBPMNActivityShape >> updateBorderColorFromTheme [
+
+	border ifNotNil: [ border color: self renderedBorderColor ].
+	super updateBorderColorFromTheme
+]
+
+{ #category : 'rendering' }
 OPBPMNActivityShape >> updateLabel [
 
 	labeled ifNotNil: [
@@ -109,6 +121,12 @@ OPBPMNActivityShape >> updateLabel [
 			labeled
 				wrapMaxWidth: self wrapMaxWidth;
 				text: (self modelElement name ifNil: [ '' ]) ]
+]
+
+{ #category : 'rendering' }
+OPBPMNActivityShape >> updateLabelColorFromTheme [
+
+	labeled ifNotNil: [ labeled color: self diagramTheme textColor ]
 ]
 
 { #category : 'rendering' }

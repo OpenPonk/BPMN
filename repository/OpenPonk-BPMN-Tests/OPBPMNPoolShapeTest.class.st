@@ -108,7 +108,7 @@ OPBPMNPoolShapeTest >> testMovingPoolDoesNotChangeLaneHeights [
 { #category : 'tests - rendering' }
 OPBPMNPoolShapeTest >> testPoolMinimumHeightBorderColorStrokeColorAndUnrenderedGuards [
 
-	| poolShape canvas |
+	| poolShape canvas expectedRed |
 	poolShape := OPBPMNPoolShape new
 		             modelElement: (OPBPMNPoolModel new
 				              name: nil;
@@ -116,7 +116,7 @@ OPBPMNPoolShapeTest >> testPoolMinimumHeightBorderColorStrokeColorAndUnrenderedG
 		             yourself.
 	self assert: OPBPMNPoolShape minimumHeight equals: 50.
 	self assert: poolShape minimumHeight equals: 50.
-	self assert: poolShape borderColor equals: Color black.
+	self assert: poolShape borderColor equals: poolShape diagramTheme inkColor.
 
 	poolShape
 		strokeColor: Color red;
@@ -138,10 +138,11 @@ OPBPMNPoolShapeTest >> testPoolMinimumHeightBorderColorStrokeColorAndUnrenderedG
 	poolShape renderIn: canvas.
 	self assert: (poolShape instVarNamed: #nameLabel) text equals: ''.
 
+	expectedRed := poolShape diagramTheme adaptStrokeColor: Color red.
 	poolShape strokeColor: Color red.
-	self assert: poolShape borderColor equals: Color red.
-	self assert: poolShape roassalShape borderColor equals: Color red.
-	self assert: (poolShape instVarNamed: #nameAreaSeparator) color equals: Color red
+	self assert: poolShape borderColor equals: expectedRed.
+	self assert: poolShape roassalShape borderColor equals: expectedRed.
+	self assert: (poolShape instVarNamed: #nameAreaSeparator) color equals: expectedRed
 ]
 
 { #category : 'tests - rendering' }

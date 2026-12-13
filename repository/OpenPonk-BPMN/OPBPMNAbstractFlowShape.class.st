@@ -17,9 +17,8 @@ OPBPMNAbstractFlowShape >> associationCreated: anAssociation [
 
 { #category : 'accessing' }
 OPBPMNAbstractFlowShape >> borderColor [
-	^ roassalShape
-		ifNotNil: [ :activeShape | activeShape color ]
-		ifNil: [ Color black ]
+
+	^ roassalShape ifNotNil: [ :activeShape | activeShape color ] ifNil: [ self diagramTheme inkColor ]
 ]
 
 { #category : 'initialization' }
@@ -36,7 +35,7 @@ OPBPMNAbstractFlowShape >> renderBasicShape [
 		  withBorderAttachPoint;
 		  controlPointsController: OPRSDraggableCPController new;
 		  addInteraction: OPRSDraggableControlPoints;
-		  color: Color black;
+		  color: self diagramTheme inkColor;
 		  from: self source roassalShape;
 		  to: self target roassalShape;
 		  yourself
@@ -46,5 +45,23 @@ OPBPMNAbstractFlowShape >> renderBasicShape [
 OPBPMNAbstractFlowShape >> strokeColor: aColor [
 
 	self isRendered ifFalse: [ ^ self ].
-	self roassalShape color: aColor
+	self roassalShape color: (self diagramTheme adaptStrokeColor: aColor).
+	self updateMarkersFromTheme
+]
+
+{ #category : 'rendering' }
+OPBPMNAbstractFlowShape >> updateMarkersFromTheme [
+	"Subclasses with directional markers override this hook to refresh marker colors for the current theme."
+
+	
+]
+
+{ #category : 'rendering' }
+OPBPMNAbstractFlowShape >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	roassalShape color: self diagramTheme inkColor.
+	self updateMarkersFromTheme.
+	super updateRenderFromTheme.
+	roassalShape signalUpdate
 ]

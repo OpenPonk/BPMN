@@ -49,29 +49,29 @@ OPBPMNBoundaryEventShape >> attachedShapes [
 OPBPMNBoundaryEventShape >> createBorder [
 
 	self modelElement
-		ifNil: [ 
-			borderIn := RSBorder new
-				            dashArray: #( 1 0 );
-				            color: Color black.
-			borderOut := RSBorder new
-				             dashArray: #( 1 0 );
-				             color: Color black ]
-		ifNotNil: [ 
-			self modelElement isNonInterrupting
-				ifTrue: [ 
-					borderIn dashArray: #( 9 7 ).
-					borderOut dashArray: #( 11 10 ) ]
-				ifFalse: [ 
-					borderIn dashArray: #( 1 0 ).
-					borderOut dashArray: #( 1 0 ) ] ]
+		ifNil: [
+				borderIn := RSBorder new
+					            dashArray: #( 1 0 );
+					            color: self renderedBorderColor.
+				borderOut := RSBorder new
+					             dashArray: #( 1 0 );
+					             color: self renderedBorderColor ]
+		ifNotNil: [
+				self modelElement isNonInterrupting
+					ifTrue: [
+							borderIn dashArray: #( 9 7 ).
+							borderOut dashArray: #( 11 10 ) ]
+					ifFalse: [
+							borderIn dashArray: #( 1 0 ).
+							borderOut dashArray: #( 1 0 ) ] ]
 ]
 
 { #category : 'connecting' }
 OPBPMNBoundaryEventShape >> createRoassalShape [
 
+	borderOut color: self renderedBorderColor.
 	^ RSCircle new
 		  size: 44;
-		  borderColor: Color black;
 		  border: borderOut;
 		  yourself
 ]
@@ -80,6 +80,12 @@ OPBPMNBoundaryEventShape >> createRoassalShape [
 OPBPMNBoundaryEventShape >> createTypeIconShape [
 	self modelElement ifNil: [ ^ OPBPMNRoassalIconFactory emptyIcon ].
 	^ OPBPMNRoassalIconFactory boundaryEventIconForType: self modelElement type
+]
+
+{ #category : 'accessing' }
+OPBPMNBoundaryEventShape >> defaultFillColor [
+
+	^ Color fromHexString: 'fdd2d2'
 ]
 
 { #category : 'accessing' }
@@ -111,16 +117,15 @@ OPBPMNBoundaryEventShape >> renderShapeDetails [
 	| label |
 	label := RSLabeled new.
 	label location below offset: 0 @ 2.
-	label shapeBuilder labelShape color: Color black.
+	label shapeBuilder labelShape color: self diagramTheme textColor.
 	roassalShape addInteraction: label.
-	self color: (Color fromHexString: 'fdd2d2').
-	icon := self createTypeIconShape.
+	icon := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	self canvas add: icon.
 	self attachIconShape.
 
+	borderIn color: self renderedBorderColor.
 	innerCircle := RSCircle new
 		               size: 36;
-		               borderColor: Color black;
 		               color: Color transparent;
 		               border: borderIn;
 		               yourself.
@@ -170,6 +175,18 @@ OPBPMNBoundaryEventShape >> unsubscribeFromHostShape [
 	hostElement := self hostDiagramElement.
 	(hostElement isNotNil and: [ hostElement roassalShape isNotNil ]) ifTrue: [
 		hostElement roassalShape announcer unsubscribe: self ]
+]
+
+{ #category : 'rendering' }
+OPBPMNBoundaryEventShape >> updateBorderColorFromTheme [
+
+	borderOut ifNotNil: [ borderOut color: self renderedBorderColor ].
+	borderIn ifNotNil: [ borderIn color: self renderedBorderColor ].
+	super updateBorderColorFromTheme.
+	innerCircle ifNotNil: [
+			innerCircle
+				borderColor: self renderedBorderColor;
+				signalUpdate ]
 ]
 
 { #category : 'rendering' }

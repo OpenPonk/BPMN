@@ -52,7 +52,7 @@ OPBPMNCollapsedSubProcessShape >> removeRender [
 { #category : 'rendering' }
 OPBPMNCollapsedSubProcessShape >> renderShapeDetails [
 
-	subprocessIcon := OPBPMNRoassalIconFactory markerSubProcess.
+	subprocessIcon := OPDiagramTheme use: self diagramTheme during: [ OPBPMNRoassalIconFactory markerSubProcess ].
 	self canvas add: subprocessIcon.
 	super renderShapeDetails
 ]
@@ -72,6 +72,19 @@ OPBPMNCollapsedSubProcessShape >> subprocessIconLocation [
 OPBPMNCollapsedSubProcessShape >> textOffset [
 
 	^ 0 @ -7
+]
+
+{ #category : 'update' }
+OPBPMNCollapsedSubProcessShape >> updateIcon [
+
+	super updateIcon.
+	subprocessIcon ifNil: [ ^ self ].
+	subprocessIcon resetChildren.
+	(OPDiagramTheme use: self diagramTheme during: [ OPBPMNRoassalIconFactory markerSubProcess ]) children copy do: [ :eachChild |
+		subprocessIcon add: eachChild ].
+	subprocessIcon adjustToChildren.
+	self updateIconPosition.
+	subprocessIcon signalUpdate
 ]
 
 { #category : 'rendering' }

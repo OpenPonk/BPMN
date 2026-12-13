@@ -40,7 +40,7 @@ OPBPMNNodeShape >> borderColor [
 { #category : 'accessing' }
 OPBPMNNodeShape >> color [
 
-	^ self stylePropertyNamed: #fillColor ifAbsent: [ Color transparent ]
+	^ self stylePropertyNamed: #fillColor ifAbsent: [ self defaultFillColor ]
 ]
 
 { #category : 'accessing' }
@@ -58,6 +58,12 @@ OPBPMNNodeShape >> createRoassalShape [
 { #category : 'rendering' }
 OPBPMNNodeShape >> createTypeIconShape [
 	^ OPBPMNRoassalIconFactory emptyIcon
+]
+
+{ #category : 'accessing' }
+OPBPMNNodeShape >> defaultFillColor [
+
+	^ Color transparent
 ]
 
 { #category : 'rendering' }
@@ -86,15 +92,28 @@ OPBPMNNodeShape >> renderBasicShape [
 
 { #category : 'rendering' }
 OPBPMNNodeShape >> renderShapeDetails [
+
 	| label |
 	label := RSLabeled new.
 	label location below.
-	label shapeBuilder labelShape color: Color black.
+	label shapeBuilder labelShape color: self diagramTheme textColor.
 	roassalShape addInteraction: label.
 
-	icon := self createTypeIconShape.
+	icon := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	self canvas add: icon.
 	self attachIconShape
+]
+
+{ #category : 'accessing' }
+OPBPMNNodeShape >> renderedBorderColor [
+
+	^ self diagramTheme adaptStrokeColor: self borderColor
+]
+
+{ #category : 'accessing' }
+OPBPMNNodeShape >> renderedFillColor [
+
+	^ self diagramTheme adaptFillColor: self color
 ]
 
 { #category : 'interactions' }
@@ -105,21 +124,28 @@ OPBPMNNodeShape >> selectableInteraction [
 
 { #category : 'accessing' }
 OPBPMNNodeShape >> strokeColor: aColor [
+
 	borderColor := aColor.
-	self isRendered ifTrue: [
-		roassalShape borderColor: aColor ]
+	self isRendered ifTrue: [ self updateBorderColorFromTheme ]
+]
+
+{ #category : 'rendering' }
+OPBPMNNodeShape >> updateBorderColorFromTheme [
+
+	roassalShape borderColor: self renderedBorderColor
 ]
 
 { #category : 'update' }
 OPBPMNNodeShape >> updateIcon [
+
 	| newIconComposite |
 	icon ifNil: [ ^ self ].
-	newIconComposite := self createTypeIconShape.
+	newIconComposite := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	icon resetChildren.
-	newIconComposite children copy do: [ :eachChild |
-		icon add: eachChild ].
+	newIconComposite children copy do: [ :eachChild | icon add: eachChild ].
 	icon adjustToChildren.
-	self updateIconPosition
+	self updateIconPosition.
+	icon signalUpdate
 ]
 
 { #category : 'rendering' }
@@ -135,6 +161,15 @@ OPBPMNNodeShape >> updateLabel [
 ]
 
 { #category : 'rendering' }
+OPBPMNNodeShape >> updateLabelColorFromTheme [
+
+	roassalShape propertyAt: #RSLabeled ifPresent: [ :labelShape |
+			labelShape
+				color: self diagramTheme textColor;
+				signalUpdate ]
+]
+
+{ #category : 'rendering' }
 OPBPMNNodeShape >> updateRenderFromModel [
 	self updateLabel.
 	self updateIcon.
@@ -144,7 +179,20 @@ OPBPMNNodeShape >> updateRenderFromModel [
 
 { #category : 'rendering' }
 OPBPMNNodeShape >> updateRenderFromSelf [
+
 	self isRendered ifFalse: [ ^ self ].
-	roassalShape color: self color.
+	roassalShape color: self renderedFillColor.
 	super updateRenderFromSelf
+]
+
+{ #category : 'rendering' }
+OPBPMNNodeShape >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	roassalShape color: self renderedFillColor.
+	self updateBorderColorFromTheme.
+	self updateLabelColorFromTheme.
+	self updateIcon.
+	super updateRenderFromTheme.
+	roassalShape signalUpdate
 ]

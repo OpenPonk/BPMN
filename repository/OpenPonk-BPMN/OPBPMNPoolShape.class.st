@@ -125,9 +125,8 @@ OPBPMNPoolShape >> attachedShapes [
 
 { #category : 'accessing' }
 OPBPMNPoolShape >> borderColor [
-	^ roassalShape
-		ifNotNil: [ :activeShape | activeShape borderColor ]
-		ifNil: [ Color black ]
+
+	^ roassalShape ifNotNil: [ :activeShape | activeShape borderColor ] ifNil: [ self diagramTheme inkColor ]
 ]
 
 { #category : 'accessing' }
@@ -330,7 +329,7 @@ OPBPMNPoolShape >> renderBasicShape [
 		  width: 650;
 		  height: 200;
 		  color: Color transparent;
-		  borderColor: Color black
+		  borderColor: self diagramTheme inkColor
 ]
 
 { #category : 'rendering' }
@@ -357,12 +356,13 @@ OPBPMNPoolShape >> renderNameAreaInvisibleBoxes [
 
 { #category : 'rendering' }
 OPBPMNPoolShape >> renderNameAreaLabel [
+
 	nameLabel := RSLabel new
-		color: Color black;
-		model: self;
-		rotateByDegrees: -90;
-		text: (self modelElement ifNotNil: [ :element | element name ifNil: [ 'Pool' ] ] ifNil: [ 'Pool' ]);
-		yourself.
+		             color: self diagramTheme textColor;
+		             model: self;
+		             rotateByDegrees: -90;
+		             text: (self modelElement ifNotNil: [ :element | element name ifNil: [ 'Pool' ] ] ifNil: [ 'Pool' ]);
+		             yourself.
 	self canvas add: nameLabel.
 	self addEventForwardingFrom: nameLabel to: self roassalShape.
 	self roassalShape when: RSPositionChangedEvent do: [ self updateNameArea ] for: self.
@@ -375,6 +375,7 @@ OPBPMNPoolShape >> renderNameAreaSeparator [
 
 	nameAreaSeparator := RSLine new
 		                     width: 1;
+		                     color: self diagramTheme inkColor;
 		                     model: self;
 		                     from: topBox;
 		                     to: bottomBox.
@@ -461,9 +462,12 @@ OPBPMNPoolShape >> shouldBeResizableByUser [
 
 { #category : 'accessing' }
 OPBPMNPoolShape >> strokeColor: aColor [
+
+	| adaptedColor |
 	self isRendered ifFalse: [ ^ self ].
-	roassalShape borderColor: aColor.
-	nameAreaSeparator ifNotNil: [ :separator | separator color: aColor ]
+	adaptedColor := self diagramTheme adaptStrokeColor: aColor.
+	roassalShape borderColor: adaptedColor.
+	nameAreaSeparator ifNotNil: [ :separator | separator color: adaptedColor ]
 ]
 
 { #category : 'updating' }
@@ -502,4 +506,23 @@ OPBPMNPoolShape >> updateRenderFromModel [
 	super updateRenderFromModel.
 	self isRendered ifTrue: [ self adjustExtentToLanes ].
 	roassalShape ifNotNil: [ :shape | shape signalUpdate ]
+]
+
+{ #category : 'rendering' }
+OPBPMNPoolShape >> updateRenderFromTheme [
+
+	| inkColor |
+	self isRendered ifFalse: [ ^ self ].
+	inkColor := self diagramTheme inkColor.
+	roassalShape borderColor: inkColor.
+	nameAreaSeparator ifNotNil: [ :separator |
+			separator
+				color: inkColor;
+				signalUpdate ].
+	nameLabel ifNotNil: [ :label |
+			label
+				color: self diagramTheme textColor;
+				signalUpdate ].
+	super updateRenderFromTheme.
+	roassalShape signalUpdate
 ]

@@ -84,7 +84,7 @@ OPBPMNSimulationGUITest >> tearDown [
 { #category : 'tests' }
 OPBPMNSimulationGUITest >> testActiveNodesUseThickerBorderAndRestoreOnResetAndClose [
 
-	| startShape activityShape originalStartWidth originalActivityWidth |
+	| startShape activityShape originalStartWidth originalActivityWidth expectedActiveColor |
 	rootModel elements do: [ :each | diagramController showInDiagramModel: each ].
 	startShape := (diagramController controllerForModel: startEvent) roassalShape.
 	activityShape := (diagramController controllerForModel: activity) roassalShape.
@@ -92,13 +92,14 @@ OPBPMNSimulationGUITest >> testActiveNodesUseThickerBorderAndRestoreOnResetAndCl
 	originalActivityWidth := activityShape border width.
 
 	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
-	self assert: startShape borderColor equals: Color green darker.
+	expectedActiveColor := simulationGui diagramTheme successColor.
+	self assert: startShape borderColor equals: expectedActiveColor.
 	self assert: startShape border width equals: 3.
 	self assert: activityShape border width equals: originalActivityWidth.
 
 	simulationGui session step.
 	self assert: startShape border width equals: originalStartWidth.
-	self assert: activityShape borderColor equals: Color green darker.
+	self assert: activityShape borderColor equals: expectedActiveColor.
 	self assert: activityShape border width equals: 3.
 
 	simulationGui session reset.
@@ -113,9 +114,10 @@ OPBPMNSimulationGUITest >> testActiveNodesUseThickerBorderAndRestoreOnResetAndCl
 { #category : 'tests' }
 OPBPMNSimulationGUITest >> testButtonItemsAndConfigurationLifecycle [
 
-	| buttonsByLabel windowsCountBefore initialConfiguration |
+	| buttonsByLabel windowsCountBefore initialConfiguration theme |
 	rootModel elements do: [ :each | diagramController showInDiagramModel: each ].
 	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
+	theme := simulationGui diagramTheme.
 	self assert: simulationGui simulatorClass identicalTo: OPBPMNSimulator.
 	self assert: simulationGui hasConfiguration description: 'BPMN simulation GUI must advertise configuration sidebar'.
 	self deny: simulationGui isConfigurationVisible description: 'Configuration sidebar must start collapsed'.
@@ -127,7 +129,7 @@ OPBPMNSimulationGUITest >> testButtonItemsAndConfigurationLifecycle [
 	(buttonsByLabel at: 'Step') performAction.
 	self assert: (simulationGui diagramSimulator simulatorOf: startEvent) bpmnTokens equals: 0.
 	self assert: (simulationGui diagramSimulator simulatorOf: activity) bpmnTokens equals: 1.
-	self assert: (diagramController controllerForModel: activity) roassalShape borderColor equals: Color green darker.
+	self assert: (diagramController controllerForModel: activity) roassalShape borderColor equals: theme successColor.
 	self assert: (diagramController controllerForModel: activity) diagramElement borderColor equals: Color black.
 
 	windowsCountBefore := self currentWorld submorphs count: [ :eachMorph | eachMorph isSystemWindow ].
@@ -141,8 +143,8 @@ OPBPMNSimulationGUITest >> testButtonItemsAndConfigurationLifecycle [
 	(buttonsByLabel at: 'Reset') performAction.
 	self assert: (simulationGui diagramSimulator simulatorOf: startEvent) bpmnTokens equals: 1.
 	self assert: (simulationGui diagramSimulator simulatorOf: activity) bpmnTokens equals: 0.
-	self assert: (diagramController controllerForModel: startEvent) roassalShape borderColor equals: Color green darker.
-	self assert: (diagramController controllerForModel: activity) roassalShape borderColor equals: Color black.
+	self assert: (diagramController controllerForModel: startEvent) roassalShape borderColor equals: theme successColor.
+	self assert: (diagramController controllerForModel: activity) roassalShape borderColor equals: theme inkColor.
 
 	rootModel add: (OPBPMNActivityModel new name: 'Added Task').
 	self assert: simulationGui isConfigurationVisible description: 'Open configuration sidebar must stay open across reload'.
@@ -150,7 +152,7 @@ OPBPMNSimulationGUITest >> testButtonItemsAndConfigurationLifecycle [
 	self assert: simulationGui configurationPresenter diagramSimulator identicalTo: simulationGui diagramSimulator.
 
 	simulationGui close.
-	self assert: (diagramController controllerForModel: startEvent) roassalShape borderColor equals: Color black.
+	self assert: (diagramController controllerForModel: startEvent) roassalShape borderColor equals: theme inkColor.
 	self assert: simulationGui configurationPresenter identicalTo: nil
 ]
 
@@ -206,6 +208,32 @@ OPBPMNSimulationGUITest >> testConfigurationSidebarRendersBranchingGatewayAndRes
 ]
 
 { #category : 'tests' }
+OPBPMNSimulationGUITest >> testHighlightColorsAdaptToLightAndDarkThemesAndRefreshLive [
+
+	| startShape activityShape noDiagramGui |
+	noDiagramGui := OPBPMNSimulationGUI new.
+	noDiagramGui instVarNamed: #diagramController put: OPBPMNDiagramController new.
+	self assert: noDiagramGui diagramTheme equals: OPDiagramTheme current.
+
+	rootModel elements do: [ :each | diagramController showInDiagramModel: each ].
+	startShape := (diagramController controllerForModel: startEvent) roassalShape.
+	activityShape := (diagramController controllerForModel: activity) roassalShape.
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
+			(simulationGui diagramSimulator simulatorOf: activity) bpmnTokens: 2.
+			simulationGui updateSimulationVisuals.
+
+			self assert: startShape borderColor equals: OPDiagramTheme light successColor.
+			self assert: activityShape borderColor equals: OPDiagramTheme light simulationAccentColor ].
+
+	OPDiagramTheme use: OPDiagramTheme dark during: [
+			simulationGui refreshTheme.
+			self assert: startShape borderColor equals: OPDiagramTheme dark successColor.
+			self assert: activityShape borderColor equals: OPDiagramTheme dark simulationAccentColor ]
+]
+
+{ #category : 'tests' }
 OPBPMNSimulationGUITest >> testSimulationCommandActivationAndExecution [
 
 	| activation toolContext command |
@@ -232,7 +260,7 @@ OPBPMNSimulationGUITest >> testSimulationCommandActivationAndExecution [
 { #category : 'tests' }
 OPBPMNSimulationGUITest >> testUpdateSimulationVisualsHighlightsByTokenCountAndPreservesCustomStrokeColors [
 
-	| poolController startController activityController flowController firstFlow |
+	| poolController startController activityController flowController firstFlow theme |
 	rootModel elements do: [ :each | diagramController showInDiagramModel: each ].
 	firstFlow := startEvent outgoing first.
 	poolController := diagramController controllerForModel: poolModel.
@@ -244,18 +272,19 @@ OPBPMNSimulationGUITest >> testUpdateSimulationVisualsHighlightsByTokenCountAndP
 	flowController roassalShape color: Color purple.
 
 	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
+	theme := simulationGui diagramTheme.
 
-	self assert: poolController roassalShape borderColor equals: Color black.
-	self assert: startController roassalShape borderColor equals: Color green darker.
+	self assert: poolController roassalShape borderColor equals: theme inkColor.
+	self assert: startController roassalShape borderColor equals: theme successColor.
 	self assert: activityController roassalShape borderColor equals: Color blue.
 	self assert: flowController roassalShape color equals: Color purple.
 
 	(simulationGui diagramSimulator simulatorOf: activity) bpmnTokens: 2.
 	(simulationGui diagramSimulator simulatorOf: firstFlow) bpmnTokens: 1.
 	simulationGui updateSimulationVisuals.
-	self assert: activityController roassalShape borderColor equals: Color orange darker.
+	self assert: activityController roassalShape borderColor equals: theme simulationAccentColor.
 	self assert: activityController diagramElement borderColor equals: Color black.
-	self assert: flowController roassalShape color equals: Color green darker.
+	self assert: flowController roassalShape color equals: theme successColor.
 
 	(simulationGui diagramSimulator simulatorOf: activity) bpmnTokens: 0.
 	(simulationGui diagramSimulator simulatorOf: firstFlow) bpmnTokens: 0.
@@ -264,7 +293,7 @@ OPBPMNSimulationGUITest >> testUpdateSimulationVisualsHighlightsByTokenCountAndP
 	self assert: flowController roassalShape color equals: Color purple.
 
 	simulationGui close.
-	self assert: startController roassalShape borderColor equals: Color black
+	self assert: startController roassalShape borderColor equals: theme inkColor
 ]
 
 { #category : 'tests' }
@@ -274,11 +303,12 @@ OPBPMNSimulationGUITest >> testUpdateSimulationVisualsIgnoresHiddenAndUnrendered
 	unattachedGui := OPBPMNSimulationGUI new.
 	unattachedGui updateSimulationVisuals.
 	self assert: unattachedGui diagramSimulator identicalTo: nil.
+	self assert: unattachedGui diagramTheme equals: OPDiagramTheme current.
 
 	startController := diagramController showInDiagramModel: startEvent.
 	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
 
-	self assert: startController roassalShape borderColor equals: Color green darker.
+	self assert: startController roassalShape borderColor equals: simulationGui diagramTheme successColor.
 	self assert: startController diagramElement borderColor equals: Color black.
 
 	startController removeRender.

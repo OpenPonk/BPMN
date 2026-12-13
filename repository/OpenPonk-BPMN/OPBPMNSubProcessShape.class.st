@@ -34,7 +34,7 @@ OPBPMNSubProcessShape >> createRoassalShape [
 	^ RSBox new
 		  extent: 190 @ 125;
 		  border: (RSBorder new
-				   color: Color black;
+				   color: self renderedBorderColor;
 				   width: 1);
 		  cornerRadius: 10;
 		  yourself
@@ -74,7 +74,7 @@ OPBPMNSubProcessShape >> removeRender [
 OPBPMNSubProcessShape >> renderShapeDetails [
 
 	labeled := OPRSLabeled new.
-	labeled color: Color black.
+	labeled color: self diagramTheme textColor.
 	labeled shapeBuilder wrapStrategy: (RSWrapStrategy new wrapMaxWidth: self wrapMaxWidth).
 	labeled location
 		inner;
@@ -91,7 +91,7 @@ OPBPMNSubProcessShape >> renderShapeDetails [
 					self updateLabel ] ]
 		for: self.
 
-	icon := self createTypeIconShape.
+	icon := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	self canvas add: icon.
 	self attachIconShape
 ]
@@ -120,12 +120,9 @@ OPBPMNSubProcessShape >> updateLabel [
 ]
 
 { #category : 'rendering' }
-OPBPMNSubProcessShape >> updateRenderFromSelf [
+OPBPMNSubProcessShape >> updateLabelColorFromTheme [
 
-	self isRendered ifFalse: [ ^ self ].
-	roassalShape color: self color.
-
-	super updateRenderFromSelf
+	labeled ifNotNil: [ labeled color: self diagramTheme textColor ]
 ]
 
 { #category : 'rendering' }

@@ -15,6 +15,13 @@ OPBPMNSimulationGUI >> buildConfigurationPresenter [
 	^ OPBPMNSimConfigurationGUI on: self diagramSimulator
 ]
 
+{ #category : 'accessing' }
+OPBPMNSimulationGUI >> diagramTheme [
+
+	diagramController ifNil: [ ^ OPDiagramTheme current ].
+	^ diagramController diagramElement ifExists: [ :diagram | diagram diagramTheme ] else: [ OPDiagramTheme current ]
+]
+
 { #category : 'testing' }
 OPBPMNSimulationGUI >> hasConfiguration [
 
@@ -25,8 +32,8 @@ OPBPMNSimulationGUI >> hasConfiguration [
 OPBPMNSimulationGUI >> highlightColorForTokens: anInteger [
 
 	^ anInteger > 1
-		  ifTrue: [ Color orange darker ]
-		  ifFalse: [ Color green darker ]
+		  ifTrue: [ self diagramTheme simulationAccentColor ]
+		  ifFalse: [ self diagramTheme successColor ]
 ]
 
 { #category : 'private - hooks' }

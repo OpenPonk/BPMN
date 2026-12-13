@@ -35,7 +35,7 @@ OPBPMNAssociationShape >> renderBasicShape [
 		  withBorderAttachPoint;
 		  controlPointsController: OPRSDraggableCPController new;
 		  addInteraction: OPRSDraggableControlPoints;
-		  color: Color black;
+		  color: self diagramTheme inkColor;
 		  from: self sourceRoassalShape;
 		  to: self targetRoassalShape;
 		  yourself
@@ -66,5 +66,17 @@ OPBPMNAssociationShape >> updateRenderFromModel [
 		markerStart: (self colorMarker: self tailMarker);
 		markerEnd: (self colorMarker: self headMarker).
 	super updateRenderFromModel.
+	roassalShape signalUpdate
+]
+
+{ #category : 'rendering' }
+OPBPMNAssociationShape >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	roassalShape color: self diagramTheme inkColor.
+	roassalShape
+		markerStart: (self colorMarker: self tailMarker);
+		markerEnd: (self colorMarker: self headMarker).
+	super updateRenderFromTheme.
 	roassalShape signalUpdate
 ]

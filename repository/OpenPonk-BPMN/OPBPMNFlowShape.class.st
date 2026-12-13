@@ -17,7 +17,7 @@ OPBPMNFlowShape >> headMarker [
 				    with: 0 @ 5
 				    with: -5 @ 10
 				    with: 0 @ 0))
-		  color: Color black;
+		  color: self diagramTheme inkColor;
 		  yourself
 ]
 
@@ -33,27 +33,40 @@ OPBPMNFlowShape >> renderBasicShape [
 { #category : 'hooks' }
 OPBPMNFlowShape >> tailMarker [
 
-	self modelElement ifNil: [ 
-		^ (RSShapeFactory polygonWithPoints: (Array with: 0 @ 0))
-			  color: Color black;
-			  yourself ].
-	self modelElement type = 'Normal' ifTrue: [ 
-		^ (RSShapeFactory polygonWithPoints: (Array with: 0 @ 0))
-			  color: Color black;
-			  yourself ].
-	self modelElement type = 'Conditional' ifTrue: [ 
-		^ (RSShapeFactory polygonWithPoints: (Array
-					    with: 0 @ 20
-					    with: 6 @ 10
-					    with: 0 @ 0
-					    with: -6 @ 10))
-			  color: Color black;
-			  yourself ].
-	self modelElement type = 'Default' ifTrue: [ 
-		^ (RSShapeFactory polygonWithPoints:
-				   (Array with: 6 @ 12 with: 6 @ 10 with: -6 @ 20 with: -6 @ 22 ))
-			  color: Color black;
-			  yourself ]
+	| inkColor |
+	inkColor := self diagramTheme inkColor.
+	self modelElement ifNil: [
+			^ (RSShapeFactory polygonWithPoints: (Array with: 0 @ 0))
+				  color: inkColor;
+				  yourself ].
+	self modelElement type = 'Normal' ifTrue: [
+			^ (RSShapeFactory polygonWithPoints: (Array with: 0 @ 0))
+				  color: inkColor;
+				  yourself ].
+	self modelElement type = 'Conditional' ifTrue: [
+			^ (RSShapeFactory polygonWithPoints: (Array
+						    with: 0 @ 20
+						    with: 6 @ 10
+						    with: 0 @ 0
+						    with: -6 @ 10))
+				  color: inkColor;
+				  yourself ].
+	self modelElement type = 'Default' ifTrue: [
+			^ (RSShapeFactory polygonWithPoints: (Array
+						    with: 6 @ 12
+						    with: 6 @ 10
+						    with: -6 @ 20
+						    with: -6 @ 22))
+				  color: inkColor;
+				  yourself ]
+]
+
+{ #category : 'rendering' }
+OPBPMNFlowShape >> updateMarkersFromTheme [
+
+	roassalShape
+		markerStart: self tailMarker;
+		markerEnd: self headMarker
 ]
 
 { #category : 'rendering' }

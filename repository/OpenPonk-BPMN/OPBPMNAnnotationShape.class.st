@@ -77,9 +77,8 @@ OPBPMNAnnotationShape >> renderBasicShape [
 OPBPMNAnnotationShape >> renderShapeDetails [
 
 	borderLine := RSPolyline new
-		              color: Color black;
-		              controlPointsController:
-			              OPBPMNAnnotationCPController new;
+		              color: self diagramTheme inkColor;
+		              controlPointsController: OPBPMNAnnotationCPController new;
 		              from: roassalShape;
 		              to: roassalShape;
 		              model: self;
@@ -91,7 +90,7 @@ OPBPMNAnnotationShape >> renderShapeDetails [
 	labeled := OPRSLabeled new.
 	labeled fontSize: RSLabel defaultFontSize - 1.
 	labeled model: self.
-	labeled color: Color black.
+	labeled color: self diagramTheme textColor.
 	labeled shapeBuilder wrapStrategy: RSWrapStrategy new.
 	labeled text: ''.
 
@@ -103,14 +102,8 @@ OPBPMNAnnotationShape >> renderShapeDetails [
 		middle;
 		offset: self textPadding @ 0.
 
-	roassalShape
-		when: RSPositionChangedEvent
-		do: [ self updateAttachedElements ]
-		for: self.
-	roassalShape
-		when: RSExtentChangedEvent
-		do: [ self updateBorder ]
-		for: self.
+	roassalShape when: RSPositionChangedEvent do: [ self updateAttachedElements ] for: self.
+	roassalShape when: RSExtentChangedEvent do: [ self updateBorder ] for: self.
 
 	self updateAttachedElements
 ]
@@ -145,6 +138,19 @@ OPBPMNAnnotationShape >> updateRenderFromModel [
 	labeled text: (self modelElement text ifNil: [ '' ]).
 	self accomodateText.
 	super updateRenderFromModel.
+	roassalShape signalUpdate
+]
+
+{ #category : 'rendering' }
+OPBPMNAnnotationShape >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	borderLine ifNotNil: [
+			borderLine
+				color: self diagramTheme inkColor;
+				signalUpdate ].
+	labeled ifNotNil: [ labeled color: self diagramTheme textColor ].
+	super updateRenderFromTheme.
 	roassalShape signalUpdate
 ]
 

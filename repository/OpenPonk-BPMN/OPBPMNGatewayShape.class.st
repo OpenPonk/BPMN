@@ -18,7 +18,7 @@ OPBPMNGatewayShape >> createRoassalShape [
 				  (26 @ 0).
 				  (0 @ -26).
 				  (-26 @ 0) };
-		  borderColor: Color black;
+		  borderColor: self renderedBorderColor;
 		  yourself
 ]
 
@@ -28,11 +28,8 @@ OPBPMNGatewayShape >> createTypeIconShape [
 	^ OPBPMNRoassalIconFactory gatewayIconForType: self modelElement type
 ]
 
-{ #category : 'rendering' }
-OPBPMNGatewayShape >> renderShapeDetails [ 
-	super renderShapeDetails.
-	self color: (Color fromHexString: 'bce2fe').
-	"TODO for what are good bounds?????"
-	"JanBliznicenko: To persist position and size for persistence"
-	"self bounds: nil"
+{ #category : 'accessing' }
+OPBPMNGatewayShape >> defaultFillColor [
+
+	^ Color fromHexString: 'bce2fe'
 ]

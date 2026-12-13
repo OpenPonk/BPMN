@@ -56,13 +56,14 @@ OPBPMNValidationUITest >> tearDown [
 { #category : 'tests' }
 OPBPMNValidationUITest >> testRemoveValidationHighlightsCommandActivationAndExecute [
 
-	| activity dataObject editorDouble validateCommand removeCommand activation activityShape dataObjectShape |
+	| activity dataObject editorDouble validateCommand removeCommand activation activityShape dataObjectShape theme |
 	activity := OPBPMNActivityModel new name: 'Highlighted Task'.
 	dataObject := OPBPMNDataObjectModel new name: 'Data'.
 	model
 		add: activity;
 		add: dataObject.
 	diagramController showAllElements.
+	theme := diagramController diagramElement diagramTheme.
 	activityShape := (diagramController controllerForModel: activity) diagramElement.
 	dataObjectShape := (diagramController controllerForModel: dataObject) diagramElement.
 
@@ -71,8 +72,8 @@ OPBPMNValidationUITest >> testRemoveValidationHighlightsCommandActivationAndExec
 	validateCommand := OPBPMNValidateModelCommand new.
 	validateCommand prepareFullExecutionInContext: editorDouble.
 	validateCommand execute.
-	self assert: activityShape roassalShape borderColor equals: Color red.
-	self assert: dataObjectShape roassalShape borderColor equals: Color orange.
+	self assert: activityShape roassalShape borderColor equals: theme errorColor.
+	self assert: dataObjectShape roassalShape borderColor equals: theme warningColor.
 
 	activation := OPBPMNRemoveValidationHighlightsCommand modelMenuActivation.
 	self assert: activation class identicalTo: OPModelMenuActivation.
@@ -82,7 +83,7 @@ OPBPMNValidationUITest >> testRemoveValidationHighlightsCommandActivationAndExec
 	removeCommand prepareFullExecutionInContext: editorDouble.
 	removeCommand execute.
 
-	self assert: activityShape roassalShape borderColor equals: Color black.
+	self assert: activityShape roassalShape borderColor equals: theme inkColor.
 	self
 		deny: dataObjectShape roassalShape hasBorder
 		description: 'Clearing highlights must restore DataObject composite to noBorder'.
@@ -92,13 +93,14 @@ OPBPMNValidationUITest >> testRemoveValidationHighlightsCommandActivationAndExec
 { #category : 'tests' }
 OPBPMNValidationUITest >> testValidateModelCommandOpensResultsGUIAndAppliesLosslessTransientHighlights [
 
-	| activity dataObject editorDouble command activation validationGui activityShape dataObjectShape |
+	| activity dataObject editorDouble command activation validationGui activityShape dataObjectShape theme |
 	activity := OPBPMNActivityModel new name: 'Unconnected Task'.
 	dataObject := OPBPMNDataObjectModel new name: 'Loose Data'.
 	model
 		add: activity;
 		add: dataObject.
 	diagramController showAllElements.
+	theme := diagramController diagramElement diagramTheme.
 
 	activation := OPBPMNValidateModelCommand modelMenuActivation.
 	self assert: activation class identicalTo: OPModelMenuActivation.
@@ -121,8 +123,8 @@ OPBPMNValidationUITest >> testValidateModelCommandOpensResultsGUIAndAppliesLossl
 
 	activityShape := (diagramController controllerForModel: activity) diagramElement.
 	dataObjectShape := (diagramController controllerForModel: dataObject) diagramElement.
-	self assert: activityShape roassalShape borderColor equals: Color red.
-	self assert: dataObjectShape roassalShape borderColor equals: Color orange.
+	self assert: activityShape roassalShape borderColor equals: theme errorColor.
+	self assert: dataObjectShape roassalShape borderColor equals: theme warningColor.
 	self assert: activityShape borderColor equals: Color black.
 	self assert: dataObjectShape borderColor equals: Color transparent
 ]

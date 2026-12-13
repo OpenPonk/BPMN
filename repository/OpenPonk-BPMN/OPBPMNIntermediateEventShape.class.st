@@ -23,7 +23,7 @@ OPBPMNIntermediateEventShape >> createRoassalShape [
 
 	^ RSCircle new
 		  size: 44;
-		  borderColor: Color black;
+		  borderColor: self renderedBorderColor;
 		  yourself
 ]
 
@@ -46,18 +46,28 @@ OPBPMNIntermediateEventShape >> renderShapeDetails [
 	| label |
 	label := RSLabeled new.
 	label location below.
-	label shapeBuilder labelShape color: Color black.
+	label shapeBuilder labelShape color: self diagramTheme textColor.
 	roassalShape addInteraction: label.
 
-	icon := self createTypeIconShape.
+	icon := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	self canvas add: icon.
 	self attachIconShape.
 
 	innerCircle := RSCircle new
 		               size: 36;
-		               borderColor: Color black;
+		               borderColor: self renderedBorderColor;
 		               color: Color transparent;
 		               yourself.
 	self canvas add: innerCircle.
 	RSLocation new stick: innerCircle on: self roassalShape
+]
+
+{ #category : 'rendering' }
+OPBPMNIntermediateEventShape >> updateBorderColorFromTheme [
+
+	super updateBorderColorFromTheme.
+	innerCircle ifNotNil: [
+			innerCircle
+				borderColor: self renderedBorderColor;
+				signalUpdate ]
 ]

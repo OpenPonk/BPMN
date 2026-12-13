@@ -3,7 +3,7 @@ I am a comprehensive registry of raw icon contents (such as SVG definitions or b
 "
 Class {
 	#name : 'OPBPMNIcon',
-	#superclass : 'Object',
+	#superclass : 'OPIcons',
 	#classVars : [
 		'Current'
 	],
@@ -21,8 +21,8 @@ OPBPMNIcon class >> current [
 
 { #category : 'initialization' }
 OPBPMNIcon >> activity [
-	^ Form
-		fromBinaryStream: (self activityContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #activity fromContents: self activityContent
 ]
 
 { #category : 'initialization' }
@@ -32,8 +32,8 @@ OPBPMNIcon >> activityContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activityManual [
-	^ Form
-		fromBinaryStream: self activityManualContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activityManual fromContents: self activityManualContent
 ]
 
 { #category : 'activity' }
@@ -43,8 +43,8 @@ OPBPMNIcon >> activityManualContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activityNone [
-	^ Form
-		fromBinaryStream: self activityNoneContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activityNone fromContents: self activityNoneContent
 ]
 
 { #category : 'activity' }
@@ -54,8 +54,8 @@ OPBPMNIcon >> activityNoneContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activityReceive [
-	^ Form
-		fromBinaryStream: self activityReceiveContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activityReceive fromContents: self activityReceiveContent
 ]
 
 { #category : 'activity' }
@@ -65,8 +65,8 @@ OPBPMNIcon >> activityReceiveContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activityReceiveSquare [
-	^ Form
-		fromBinaryStream: self activityReceiveSquareContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activityReceiveSquare fromContents: self activityReceiveSquareContent
 ]
 
 { #category : 'activity' }
@@ -76,8 +76,8 @@ OPBPMNIcon >> activityReceiveSquareContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activitySend [
-	^ Form
-		fromBinaryStream: self activitySendContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activitySend fromContents: self activitySendContent
 ]
 
 { #category : 'activity' }
@@ -87,8 +87,8 @@ OPBPMNIcon >> activitySendContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activitySendSquare [
-	^ Form
-		fromBinaryStream: self activitySendSquareContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activitySendSquare fromContents: self activitySendSquareContent
 ]
 
 { #category : 'activity' }
@@ -98,8 +98,8 @@ OPBPMNIcon >> activitySendSquareContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activityService [
-	^ Form
-		fromBinaryStream: self activityServiceContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activityService fromContents: self activityServiceContent
 ]
 
 { #category : 'activity' }
@@ -109,8 +109,8 @@ OPBPMNIcon >> activityServiceContent [
 
 { #category : 'activity' }
 OPBPMNIcon >> activityUser [
-	^ Form
-		fromBinaryStream: self activityUserContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #activityUser fromContents: self activityUserContent
 ]
 
 { #category : 'activity' }
@@ -120,8 +120,8 @@ OPBPMNIcon >> activityUserContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> dataInput16 [
-	^ Form
-		fromBinaryStream: (self dataInput16Content base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #dataInput16 fromContents: self dataInput16Content
 ]
 
 { #category : 'activity' }
@@ -131,8 +131,8 @@ OPBPMNIcon >> dataInput16Content [
 
 { #category : 'initialization' }
 OPBPMNIcon >> dataObject16 [
-	^ Form
-		fromBinaryStream: (self dataObject16Content base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #dataObject16 fromContents: self dataObject16Content
 ]
 
 { #category : 'activity' }
@@ -142,8 +142,8 @@ OPBPMNIcon >> dataObject16Content [
 
 { #category : 'initialization' }
 OPBPMNIcon >> dataOutput16 [
-	^ Form
-		fromBinaryStream: (self dataOutput16Content base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #dataOutput16 fromContents: self dataOutput16Content
 ]
 
 { #category : 'activity' }
@@ -153,8 +153,8 @@ OPBPMNIcon >> dataOutput16Content [
 
 { #category : 'initialization' }
 OPBPMNIcon >> dataStore16 [
-	^ Form
-		fromBinaryStream: (self dataStore16Content base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #dataStore16 fromContents: self dataStore16Content
 ]
 
 { #category : 'activity' }
@@ -164,8 +164,8 @@ OPBPMNIcon >> dataStore16Content [
 
 { #category : 'initialization' }
 OPBPMNIcon >> endEvent [
-	^ Form
-		fromBinaryStream: (self endEventContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #endEvent fromContents: self endEventContent
 ]
 
 { #category : 'initialization' }
@@ -175,8 +175,8 @@ OPBPMNIcon >> endEventContent [
 
 { #category : 'event' }
 OPBPMNIcon >> eventCancel [
-	^ Form
-		fromBinaryStream: self eventCancelContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #eventCancel fromContents: self eventCancelContent
 ]
 
 { #category : 'event' }
@@ -187,9 +187,7 @@ OPBPMNIcon >> eventCancelContent [
 { #category : 'event' }
 OPBPMNIcon >> eventCatchCompensation [
 
-	^ Form fromBinaryStream:
-		  self eventCatchCompensationContent base64Decoded asByteArray
-			  readStream
+	^ self class iconAt: #eventCatchCompensation fromContents: self eventCatchCompensationContent
 ]
 
 { #category : 'event' }
@@ -201,9 +199,7 @@ OPBPMNIcon >> eventCatchCompensationContent [
 { #category : 'event' }
 OPBPMNIcon >> eventCompensationThrow [
 
-	^ Form fromBinaryStream:
-		  self eventCompensationThrowContent base64Decoded asByteArray
-			  readStream
+	^ self class iconAt: #eventCompensationThrow fromContents: self eventCompensationThrowContent
 ]
 
 { #category : 'event' }
@@ -215,8 +211,7 @@ OPBPMNIcon >> eventCompensationThrowContent [
 { #category : 'event' }
 OPBPMNIcon >> eventCondition [
 
-	^ Form fromBinaryStream:
-		  self eventConditionContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventCondition fromContents: self eventConditionContent
 ]
 
 { #category : 'event' }
@@ -227,8 +222,8 @@ OPBPMNIcon >> eventConditionContent [
 
 { #category : 'event' }
 OPBPMNIcon >> eventError [
-	^ Form
-		fromBinaryStream: self eventErrorContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #eventError fromContents: self eventErrorContent
 ]
 
 { #category : 'event' }
@@ -239,8 +234,7 @@ OPBPMNIcon >> eventErrorContent [
 { #category : 'event' }
 OPBPMNIcon >> eventEscalation [
 
-	^ Form fromBinaryStream:
-		  self eventEscalationContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventEscalation fromContents: self eventEscalationContent
 ]
 
 { #category : 'event' }
@@ -252,8 +246,7 @@ OPBPMNIcon >> eventEscalationContent [
 { #category : 'event' }
 OPBPMNIcon >> eventEscalationThrow [
 
-	^ Form fromBinaryStream:
-		  self eventEscalationThrowContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventEscalationThrow fromContents: self eventEscalationThrowContent
 ]
 
 { #category : 'event' }
@@ -264,8 +257,8 @@ OPBPMNIcon >> eventEscalationThrowContent [
 
 { #category : 'event' }
 OPBPMNIcon >> eventLink [
-	^ Form
-		fromBinaryStream: self eventLinkContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #eventLink fromContents: self eventLinkContent
 ]
 
 { #category : 'event' }
@@ -275,8 +268,8 @@ OPBPMNIcon >> eventLinkContent [
 
 { #category : 'event' }
 OPBPMNIcon >> eventLinkThrow [
-	^ Form
-		fromBinaryStream: self eventLinkThrowContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #eventLinkThrow fromContents: self eventLinkThrowContent
 ]
 
 { #category : 'event' }
@@ -287,8 +280,7 @@ OPBPMNIcon >> eventLinkThrowContent [
 { #category : 'event' }
 OPBPMNIcon >> eventMultiple [
 
-	^ Form fromBinaryStream:
-		  self eventMultipleContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventMultiple fromContents: self eventMultipleContent
 ]
 
 { #category : 'event' }
@@ -300,8 +292,7 @@ OPBPMNIcon >> eventMultipleContent [
 { #category : 'event' }
 OPBPMNIcon >> eventMultipleThrow [
 
-	^ Form fromBinaryStream:
-		  self eventMultipleThrowContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventMultipleThrow fromContents: self eventMultipleThrowContent
 ]
 
 { #category : 'event' }
@@ -313,9 +304,7 @@ OPBPMNIcon >> eventMultipleThrowContent [
 { #category : 'event' }
 OPBPMNIcon >> eventParallelMultiple [
 
-	^ Form fromBinaryStream:
-		  self eventParallelMultipleContent base64Decoded asByteArray
-			  readStream
+	^ self class iconAt: #eventParallelMultiple fromContents: self eventParallelMultipleContent
 ]
 
 { #category : 'activity' }
@@ -327,8 +316,7 @@ OPBPMNIcon >> eventParallelMultipleContent [
 { #category : 'activity' }
 OPBPMNIcon >> eventSignal [
 
-	^ Form fromBinaryStream:
-		  self eventSignalContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventSignal fromContents: self eventSignalContent
 ]
 
 { #category : 'activity' }
@@ -340,8 +328,7 @@ OPBPMNIcon >> eventSignalContent [
 { #category : 'activity' }
 OPBPMNIcon >> eventSignalThrow [
 
-	^ Form fromBinaryStream:
-		  self eventSignalThrowContent base64Decoded asByteArray readStream
+	^ self class iconAt: #eventSignalThrow fromContents: self eventSignalThrowContent
 ]
 
 { #category : 'activity' }
@@ -352,8 +339,8 @@ OPBPMNIcon >> eventSignalThrowContent [
 
 { #category : 'event' }
 OPBPMNIcon >> eventTerminate [
-	^ Form
-		fromBinaryStream: self eventTerminateContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #eventTerminate fromContents: self eventTerminateContent
 ]
 
 { #category : 'event' }
@@ -363,8 +350,8 @@ OPBPMNIcon >> eventTerminateContent [
 
 { #category : 'event' }
 OPBPMNIcon >> eventTimer [
-	^ Form
-		fromBinaryStream: self eventTimerContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #eventTimer fromContents: self eventTimerContent
 ]
 
 { #category : 'event' }
@@ -375,9 +362,7 @@ OPBPMNIcon >> eventTimerContent [
 { #category : 'subprocess' }
 OPBPMNIcon >> expandedSubprocess [
 
-	^ Form fromBinaryStream:
-		  self expandedSubprocessContent base64Decoded asByteArray
-			  readStream
+	^ self class iconAt: #expandedSubprocess fromContents: self expandedSubprocessContent
 ]
 
 { #category : 'subprocess' }
@@ -388,14 +373,14 @@ OPBPMNIcon >> expandedSubprocessContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> gateway [
-	^ Form
-		fromBinaryStream: self gatewayContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #gateway fromContents: self gatewayContent
 ]
 
 { #category : 'gateway' }
 OPBPMNIcon >> gatewayComplex [
-	^ Form
-		fromBinaryStream: self gatewayComplexContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #gatewayComplex fromContents: self gatewayComplexContent
 ]
 
 { #category : 'gateway' }
@@ -410,8 +395,8 @@ OPBPMNIcon >> gatewayContent [
 
 { #category : 'gateway' }
 OPBPMNIcon >> gatewayEvent [
-	^ Form
-		fromBinaryStream: self gatewayEventContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #gatewayEvent fromContents: self gatewayEventContent
 ]
 
 { #category : 'gateway' }
@@ -421,8 +406,8 @@ OPBPMNIcon >> gatewayEventContent [
 
 { #category : 'gateway' }
 OPBPMNIcon >> gatewayExclusive [
-	^ Form
-		fromBinaryStream: self gatewayExclusiveContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #gatewayExclusive fromContents: self gatewayExclusiveContent
 ]
 
 { #category : 'gateway' }
@@ -432,8 +417,8 @@ OPBPMNIcon >> gatewayExclusiveContent [
 
 { #category : 'gateway' }
 OPBPMNIcon >> gatewayInclusive [
-	^ Form
-		fromBinaryStream: self gatewayInclusiveContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #gatewayInclusive fromContents: self gatewayInclusiveContent
 ]
 
 { #category : 'gateway' }
@@ -443,8 +428,8 @@ OPBPMNIcon >> gatewayInclusiveContent [
 
 { #category : 'gateway' }
 OPBPMNIcon >> gatewayParallel [
-	^ Form
-		fromBinaryStream: self gatewayParallelContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #gatewayParallel fromContents: self gatewayParallelContent
 ]
 
 { #category : 'gateway' }
@@ -454,8 +439,8 @@ OPBPMNIcon >> gatewayParallelContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> intermediateEvent [
-	^ Form
-		fromBinaryStream: self intermediateEventContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #intermediateEvent fromContents: self intermediateEventContent
 ]
 
 { #category : 'initialization' }
@@ -465,8 +450,8 @@ OPBPMNIcon >> intermediateEventContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> lane [
-	^ Form
-		fromBinaryStream: self laneContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #lane fromContents: self laneContent
 ]
 
 { #category : 'initialization' }
@@ -476,8 +461,8 @@ OPBPMNIcon >> laneContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> logo [
-	^ Form
-		fromBinaryStream: self logoContent base64Decoded asByteArray readStream
+
+	^ self class darkColoredIconAt: #logo fromContents: self logoContent
 ]
 
 { #category : 'initialization' }
@@ -488,8 +473,8 @@ OPBPMNIcon >> logoContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> markerAdhoc [
-	^ Form
-		fromBinaryStream: self markerAdhocContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #markerAdhoc fromContents: self markerAdhocContent
 ]
 
 { #category : 'initialization' }
@@ -499,8 +484,8 @@ OPBPMNIcon >> markerAdhocContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> markerCompensation [
-	^ Form
-		fromBinaryStream: (self markerCompensationContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #markerCompensation fromContents: self markerCompensationContent
 ]
 
 { #category : 'initialization' }
@@ -510,8 +495,8 @@ OPBPMNIcon >> markerCompensationContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> markerLoop [
-	^ Form
-		fromBinaryStream: (self markerLoopContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #markerLoop fromContents: self markerLoopContent
 ]
 
 { #category : 'initialization' }
@@ -521,8 +506,8 @@ OPBPMNIcon >> markerLoopContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> markerParallel [
-	^ Form
-		fromBinaryStream: (self markerParallelContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #markerParallel fromContents: self markerParallelContent
 ]
 
 { #category : 'initialization' }
@@ -532,8 +517,8 @@ OPBPMNIcon >> markerParallelContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> markerSequential [
-	^ Form
-		fromBinaryStream: (self markerSequentialContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #markerSequential fromContents: self markerSequentialContent
 ]
 
 { #category : 'initialization' }
@@ -543,8 +528,8 @@ OPBPMNIcon >> markerSequentialContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> messageFlow [
-	^ Form
-		fromBinaryStream: (self messageFlowContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #messageFlow fromContents: self messageFlowContent
 ]
 
 { #category : 'initialization' }
@@ -554,8 +539,8 @@ OPBPMNIcon >> messageFlowContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> pool [
-	^ Form
-		fromBinaryStream: self poolContent base64Decoded asByteArray readStream
+
+	^ self class iconAt: #pool fromContents: self poolContent
 ]
 
 { #category : 'initialization' }
@@ -565,8 +550,8 @@ OPBPMNIcon >> poolContent [
 
 { #category : 'initialization' }
 OPBPMNIcon >> sequenceFlow [
-	^ Form
-		fromBinaryStream: (self sequenceFlowContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #sequenceFlow fromContents: self sequenceFlowContent
 ]
 
 { #category : 'initialization' }
@@ -578,8 +563,8 @@ A5iJ5GKyAdmaKbKZIicPT8DAAADJtBfpwGY0agAAAABJRU5ErkJggg=='
 
 { #category : 'initialization' }
 OPBPMNIcon >> startEvent [
-	^ Form
-		fromBinaryStream: (self startEventContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #startEvent fromContents: self startEventContent
 ]
 
 { #category : 'initialization' }
@@ -594,8 +579,8 @@ yrsc06pzfgKTTTJXZ7zJ7gAAAABJRU5ErkJggg=='
 
 { #category : 'initialization' }
 OPBPMNIcon >> subProcessCollapsed [
-	^ Form
-		fromBinaryStream: (self subProcessCollapsedContent base64Decoded asByteArray readStream)
+
+	^ self class iconAt: #subProcessCollapsed fromContents: self subProcessCollapsedContent
 ]
 
 { #category : 'activity' }

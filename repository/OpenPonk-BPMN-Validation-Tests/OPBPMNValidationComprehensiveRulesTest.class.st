@@ -1733,7 +1733,7 @@ OPBPMNValidationComprehensiveRulesTest >> testUnconnectedDataObjectAndAnnotation
 { #category : 'tests - ui' }
 OPBPMNValidationComprehensiveRulesTest >> testValidationSessionHighlightModelAndFlowAndTaskRestoresLosslessly [
 
-	| project projectController diagramController task1 task2 flow session task1Shape |
+	| project projectController diagramController task1 task2 flow session task1Shape theme |
 	project := OPProject new.
 	project addModel: model.
 	projectController := OPProjectController forProject: project.
@@ -1754,21 +1754,22 @@ OPBPMNValidationComprehensiveRulesTest >> testValidationSessionHighlightModelAnd
 		add: task1;
 		add: task2.
 	diagramController showAllElements.
+	theme := diagramController diagramElement diagramTheme.
 	session := OPValidationSession diagramController: diagramController validator: controller.
 	session run.
 	session selectObject: model.
 	session selectObject: flow.
 	session selectObject: task1.
 	task1Shape := (diagramController controllerForModel: task1) roassalShape.
-	self assert: task1Shape borderColor equals: Color green.
+	self assert: task1Shape borderColor equals: theme selectionHighlightColor.
 	session clearHighlights.
-	self assert: task1Shape borderColor equals: Color black
+	self assert: task1Shape borderColor equals: theme inkColor
 ]
 
 { #category : 'tests - ui' }
 OPBPMNValidationComprehensiveRulesTest >> testValidationSessionHighlightsPoolWithErrorsLosslessly [
 
-	| project projectController diagramController pool poolController session |
+	| project projectController diagramController pool poolController session theme |
 	project := OPProject new.
 	project addModel: model.
 	projectController := OPProjectController forProject: project.
@@ -1785,13 +1786,14 @@ OPBPMNValidationComprehensiveRulesTest >> testValidationSessionHighlightsPoolWit
 	pool addFlow: (OPBPMNMessageFlowModel from: pool to: (OPBPMNPoolModel new name: 'Other')).
 	model add: pool.
 	diagramController showAllElements.
+	theme := diagramController diagramElement diagramTheme.
 	poolController := diagramController controllerForModel: pool.
 	session := OPValidationSession diagramController: diagramController validator: controller.
 	session run.
-	self assert: poolController roassalShape borderColor equals: Color red.
+	self assert: poolController roassalShape borderColor equals: theme errorColor.
 	self assert: poolController diagramElement localStyle identicalTo: nil.
 	session clearHighlights.
-	self assert: poolController roassalShape borderColor equals: Color black
+	self assert: poolController roassalShape borderColor equals: theme inkColor
 ]
 
 { #category : 'tests - process' }

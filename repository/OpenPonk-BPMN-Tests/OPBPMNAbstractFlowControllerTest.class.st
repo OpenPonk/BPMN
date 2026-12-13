@@ -40,7 +40,7 @@ OPBPMNAbstractFlowControllerTest >> testCreateUsingAddAsTarget [
 	self assert: figure class equals: OPRSPolyline.
 	self assert: figure from equals: self sourceController roassalShape.
 	self assert: figure to equals: self targetController roassalShape.
-	self assert: figure shape color equals: Color black
+	self assert: figure shape color equals: controller diagramElement diagramTheme inkColor
 ]
 
 { #category : 'tests' }

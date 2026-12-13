@@ -16,22 +16,22 @@ Class {
 OPBPMNStartEventShape >> createBorder [
 
 	self modelElement
-		ifNil: [ 
-			border := RSBorder new
-				          dashArray: #( 1 0 );
-				          color: Color black ]
-		ifNotNil: [ 
-			self modelElement isNonInterrupting
-				ifTrue: [ border dashArray: #( 11 10 ) ]
-				ifFalse: [ border dashArray: #( 1 0 ) ] ]
+		ifNil: [
+				border := RSBorder new
+					          dashArray: #( 1 0 );
+					          color: self renderedBorderColor ]
+		ifNotNil: [
+				border dashArray: (self modelElement isNonInterrupting
+						 ifTrue: [ #( 11 10 ) ]
+						 ifFalse: [ #( 1 0 ) ]) ]
 ]
 
 { #category : 'connecting' }
 OPBPMNStartEventShape >> createRoassalShape [
 
+	border color: self renderedBorderColor.
 	^ RSCircle new
 		  size: 44;
-		  borderColor: Color black;
 		  border: border;
 		  yourself
 ]
@@ -47,6 +47,13 @@ OPBPMNStartEventShape >> initialize [
 	super initialize.
 	self createBorder.
 	
+]
+
+{ #category : 'rendering' }
+OPBPMNStartEventShape >> updateBorderColorFromTheme [
+
+	border ifNotNil: [ border color: self renderedBorderColor ].
+	super updateBorderColorFromTheme
 ]
 
 { #category : 'rendering' }

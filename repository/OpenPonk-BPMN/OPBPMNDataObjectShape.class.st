@@ -63,14 +63,15 @@ OPBPMNDataObjectShape >> removeRender [
 
 { #category : 'rendering' }
 OPBPMNDataObjectShape >> renderShapeDetails [
+
 	labeled := OPRSLabeled new.
-	labeled color: Color black.
+	labeled color: self diagramTheme textColor.
 	labeled shapeBuilder wrapStrategy: RSWrapStrategy new.
 	labeled location below.
 	labeled text: ''.
 	roassalShape @ labeled.
 
-	icon := self createTypeIconShape.
+	icon := OPDiagramTheme use: self diagramTheme during: [ self createTypeIconShape ].
 	self canvas add: icon.
 	self attachIconShape
 ]
@@ -78,14 +79,28 @@ OPBPMNDataObjectShape >> renderShapeDetails [
 { #category : 'accessing' }
 OPBPMNDataObjectShape >> strokeColor: aColor [
 
-	super strokeColor: aColor.
-	self isRendered ifTrue: [ self updateIcon ]
+	borderColor := aColor.
+	self isRendered ifFalse: [ ^ self ].
+	roassalShape borderColor: self renderedBorderColor.
+	self updateIcon
+]
+
+{ #category : 'rendering' }
+OPBPMNDataObjectShape >> updateBorderColorFromTheme [
+
+	roassalShape hasBorder ifTrue: [ roassalShape borderColor: self renderedBorderColor ]
 ]
 
 { #category : 'rendering' }
 OPBPMNDataObjectShape >> updateLabel [
 
 	labeled ifNotNil: [ labeled text: (self modelElement name ifNil: [ '' ]) ]
+]
+
+{ #category : 'rendering' }
+OPBPMNDataObjectShape >> updateLabelColorFromTheme [
+
+	labeled ifNotNil: [ labeled color: self diagramTheme textColor ]
 ]
 
 { #category : 'rendering' }

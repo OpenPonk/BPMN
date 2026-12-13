@@ -268,9 +268,9 @@ OPBPMNLaneShapeTest >> testSelectingLaneShowsSeparatorHandleOnAdjacentInternalSe
 	self assert: handle1 class identicalTo: RSEllipse.
 	self assert: handle1 canvas identicalTo: canvas.
 	self assert: handle1 extent equals: 14 @ 14.
-	self assert: handle1 color equals: Color white.
+	self assert: handle1 color equals: laneShape1 diagramTheme handleFillColor.
 	self assert: handle1 border width equals: 2.
-	self assert: handle1 border color equals: Color blue.
+	self assert: handle1 border color equals: laneShape1 diagramTheme handleBorderColor.
 	self assert: handle1 position equals: laneShape1 laneSeparator position.
 	self assert: laneShape2 separatorHandle identicalTo: nil.
 	self assert: laneShape3 separatorHandle identicalTo: nil.

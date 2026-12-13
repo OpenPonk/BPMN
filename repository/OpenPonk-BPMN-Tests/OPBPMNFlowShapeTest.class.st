@@ -136,18 +136,21 @@ OPBPMNFlowShapeTest >> testFlowShapesStrokeColorAndBorderColorBeforeAndAfterRend
 		(OPBPMNDataFlowShape new
 			 modelElement: OPBPMNDataFlowModel new;
 			 yourself) } do: [ :eachFlowShape |
-			self assert: eachFlowShape borderColor equals: Color black.
+			| expectedInk expectedRed |
+			expectedInk := eachFlowShape diagramTheme inkColor.
+			expectedRed := eachFlowShape diagramTheme adaptStrokeColor: Color red.
+			self assert: eachFlowShape borderColor equals: expectedInk.
 			eachFlowShape strokeColor: Color red.
-			self assert: eachFlowShape borderColor equals: Color black.
+			self assert: eachFlowShape borderColor equals: expectedInk.
 
 			eachFlowShape
 				source: sourceShape;
 				target: targetShape;
 				renderIn: canvas.
-			self assert: eachFlowShape borderColor equals: Color black.
+			self assert: eachFlowShape borderColor equals: expectedInk.
 			eachFlowShape strokeColor: Color red.
-			self assert: eachFlowShape roassalShape color equals: Color red.
-			self assert: eachFlowShape borderColor equals: Color red ]
+			self assert: eachFlowShape roassalShape color equals: expectedRed.
+			self assert: eachFlowShape borderColor equals: expectedRed ]
 ]
 
 { #category : 'tests' }
@@ -179,7 +182,7 @@ OPBPMNFlowShapeTest >> testSequenceFlowRendersHeadAndTailMarkers [
 
 	self assert: flowShape roassalShape markerStart class identicalTo: RSMarker.
 	self assert: flowShape roassalShape markerEnd class identicalTo: RSMarker.
-	self assert: flowShape roassalShape markerEnd shape color equals: Color black
+	self assert: flowShape roassalShape markerEnd shape color equals: flowShape diagramTheme inkColor
 ]
 
 { #category : 'tests' }
@@ -189,7 +192,7 @@ OPBPMNFlowShapeTest >> testSequenceFlowTailMarkerHandlesNilModelAndAllFlowTypes 
 	flowShape := OPBPMNFlowShape new.
 	nilMarker := flowShape tailMarker.
 	self assert: nilMarker points size equals: 1.
-	self assert: nilMarker color equals: Color black.
+	self assert: nilMarker color equals: flowShape diagramTheme inkColor.
 
 	flowShape modelElement: (OPBPMNFlowModel new
 			 type: 'Normal';

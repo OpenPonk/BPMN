@@ -75,16 +75,17 @@ OPBPMNLaneShape >> createInvisibleBox [
 
 { #category : 'rendering' }
 OPBPMNLaneShape >> createSeparatorHandle [
+
 	| handle |
 	handle := RSEllipse new
-		color: Color white;
-		border: (RSBorder new
-			width: 2;
-			color: Color blue;
-			yourself);
-		size: 14;
-		model: self;
-		yourself.
+		          color: self diagramTheme handleFillColor;
+		          border: (RSBorder new
+				           width: 2;
+				           color: self diagramTheme handleBorderColor;
+				           yourself);
+		          size: 14;
+		          model: self;
+		          yourself.
 	self registerSeparatorHandleEventsOn: handle.
 	^ handle
 ]
@@ -300,11 +301,12 @@ OPBPMNLaneShape >> renderNameArea [
 
 { #category : 'rendering' }
 OPBPMNLaneShape >> renderNameAreaLabel [
+
 	nameLabel := RSLabel new
-		color: Color black;
-		model: self;
-		rotateByDegrees: -90;
-		yourself.
+		             color: self diagramTheme textColor;
+		             model: self;
+		             rotateByDegrees: -90;
+		             yourself.
 	nameLabel text: (self modelElement ifNotNil: [ :aModelElement | aModelElement name ifNil: [ '' ] ] ifNil: [ '' ]).
 	self canvas add: nameLabel.
 	self addEventForwardingFrom: nameLabel to: self roassalShape.
@@ -313,15 +315,16 @@ OPBPMNLaneShape >> renderNameAreaLabel [
 
 { #category : 'rendering' }
 OPBPMNLaneShape >> renderSeparator [
+
 	leftBox := self createInvisibleBox.
 	rightBox := self createInvisibleBox.
 	laneSeparator := OPBPMNLaneSeparatorLine new
-		width: 1;
-		color: Color black;
-		model: self;
-		from: leftBox;
-		to: rightBox;
-		yourself.
+		                 width: 1;
+		                 color: self diagramTheme inkColor;
+		                 model: self;
+		                 from: leftBox;
+		                 to: rightBox;
+		                 yourself.
 	self canvas
 		add: leftBox;
 		add: rightBox;
@@ -391,6 +394,7 @@ OPBPMNLaneShape >> updateAdjacentSeparatorHandles [
 
 { #category : 'updating' }
 OPBPMNLaneShape >> updatePosition [
+
 	| laneLeft laneRight laneBottom labelX labelY isLastLane |
 	roassalShape ifNil: [ ^ self ].
 	laneLeft := roassalShape position x - (roassalShape width / 2).
@@ -405,9 +409,11 @@ OPBPMNLaneShape >> updatePosition [
 	self pushBack.
 	self owningElement ifExists: [ :owner | owner pushBack ].
 	laneSeparator ifNotNil: [ :separator |
-		separator color: (isLastLane ifTrue: [ Color transparent ] ifFalse: [ Color black ]).
-		separator signalUpdate.
-		isLastLane ifFalse: [ separator pushFront ] ].
+			separator color: (isLastLane
+					 ifTrue: [ Color transparent ]
+					 ifFalse: [ self diagramTheme inkColor ]).
+			separator signalUpdate.
+			isLastLane ifFalse: [ separator pushFront ] ].
 	self updateSeparatorHandle
 ]
 
@@ -417,6 +423,29 @@ OPBPMNLaneShape >> updateRenderFromModel [
 		aLabel text: (self modelElement ifNotNil: [ :aModelElement | aModelElement name ifNil: [ '' ] ] ifNil: [ '' ]) ].
 	super updateRenderFromModel.
 	self updatePosition.
+	roassalShape signalUpdate
+]
+
+{ #category : 'rendering' }
+OPBPMNLaneShape >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	nameLabel ifNotNil: [ :label |
+			label
+				color: self diagramTheme textColor;
+				signalUpdate ].
+	laneSeparator ifNotNil: [ :separator |
+			separator
+				color: (self isLastLaneInPool
+						 ifTrue: [ Color transparent ]
+						 ifFalse: [ self diagramTheme inkColor ]);
+				signalUpdate ].
+	separatorHandle ifNotNil: [ :handle |
+			handle
+				color: self diagramTheme handleFillColor;
+				borderColor: self diagramTheme handleBorderColor;
+				signalUpdate ].
+	super updateRenderFromTheme.
 	roassalShape signalUpdate
 ]
 

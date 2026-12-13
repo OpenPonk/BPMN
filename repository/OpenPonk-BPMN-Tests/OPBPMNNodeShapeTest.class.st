@@ -168,8 +168,8 @@ OPBPMNNodeShapeTest >> testDataObjectAndNodeShapeColorStrokeAndIconGuardsBeforeA
 	dataObjectShape renderIn: canvas.
 	dataObjectShape strokeColor: Color blue.
 	self assert: dataObjectShape borderColor equals: Color blue.
-	self assert: dataObjectShape roassalShape borderColor equals: Color blue.
-	self assert: dataObjectShape roassalShape color equals: Color yellow.
+	self assert: dataObjectShape roassalShape borderColor equals: (dataObjectShape diagramTheme adaptStrokeColor: Color blue).
+	self assert: dataObjectShape roassalShape color equals: (dataObjectShape diagramTheme adaptFillColor: Color yellow).
 
 	activityShape := OPBPMNActivityShape new.
 	activityShape

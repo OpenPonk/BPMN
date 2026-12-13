@@ -12,8 +12,7 @@ Class {
 { #category : 'accessing - icons' }
 OPBPMNIcons class >> accessLink16Icon [
 
-	^ Form fromBinaryStream:
-		  self accessLink16IconContents base64Decoded asByteArray readStream
+	^ self iconAt: #accessLink16Icon fromContents: self accessLink16IconContents
 ]
 
 { #category : 'private - contents' }

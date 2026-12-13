@@ -27,7 +27,9 @@ OPBPMNAnnotationViewModel >> childrenModels [
 ]
 
 { #category : 'accessing' }
-OPBPMNAnnotationViewModel >> icon [ ^ Smalltalk ui icons iconNamed: #smallLeftFlush
+OPBPMNAnnotationViewModel >> icon [
+
+	^ OPApplication current iconNamed: #smallLeftFlush
 ]
 
 { #category : 'printing' }
