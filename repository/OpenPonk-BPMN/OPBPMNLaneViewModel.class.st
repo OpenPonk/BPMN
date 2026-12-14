@@ -67,7 +67,8 @@ OPBPMNLaneViewModel >> dependentElements [
 
 { #category : 'accessing' }
 OPBPMNLaneViewModel >> icon [
-	"Answer the 27x16 BPMN lane icon."
+	"Answer the 16x16 BPMN lane icon."
+
 	^ OPBPMNIcon current lane
 ]
 

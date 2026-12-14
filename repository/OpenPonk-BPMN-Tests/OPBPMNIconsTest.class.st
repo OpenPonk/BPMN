@@ -59,6 +59,25 @@ OPBPMNIconsTest >> monochromeIconSelectors [
 ]
 
 { #category : 'helpers' }
+OPBPMNIconsTest >> opaqueLightGrayPixelCountOf: aForm [
+
+	| form32 bits opaqueLightCount |
+	form32 := (aForm asFormOfDepth: 32) deepCopy.
+	form32 unhibernate.
+	bits := form32 bits.
+	opaqueLightCount := 0.
+	1 to: bits size do: [ :index |
+			| pixel alpha luminance |
+			pixel := bits at: index.
+			alpha := pixel bitShift: -24.
+			alpha >= 220 ifTrue: [
+					luminance := ((pixel bitShift: -16) bitAnd: 255) * 0.299 + (((pixel bitShift: -8) bitAnd: 255) * 0.587)
+					             + ((pixel bitAnd: 255) * 0.114) / 255.0.
+					luminance > 0.55 ifTrue: [ opaqueLightCount := opaqueLightCount + 1 ] ] ].
+	^ opaqueLightCount
+]
+
+{ #category : 'helpers' }
 OPBPMNIconsTest >> opaquePixelCountOf: aForm [
 
 	| form32 bits opaqueCount |
@@ -68,6 +87,18 @@ OPBPMNIconsTest >> opaquePixelCountOf: aForm [
 	opaqueCount := 0.
 	1 to: bits size do: [ :index | ((bits at: index) bitShift: -24) > 16 ifTrue: [ opaqueCount := opaqueCount + 1 ] ].
 	^ opaqueCount
+]
+
+{ #category : 'helpers' }
+OPBPMNIconsTest >> paletteIconSelectors [
+
+	^ #( #poolPalette #lanePalette )
+]
+
+{ #category : 'helpers' }
+OPBPMNIconsTest >> standardIconSelectors [
+
+	^ self monochromeIconSelectors , #( #activityNone #logo )
 ]
 
 { #category : 'running' }
@@ -105,21 +136,27 @@ OPBPMNIconsTest >> testActivityNoneReturnsCachedTransparentForm [
 { #category : 'tests' }
 OPBPMNIconsTest >> testAllMonochromeIconsCachePerThemeAndAdaptInDarkThemes [
 
-	| iconSelectors lightForms iconRegistry |
-	iconSelectors := self monochromeIconSelectors.
+	| iconSelectors lightForms iconRegistry formMapping |
+	iconSelectors := self monochromeIconSelectors , self paletteIconSelectors.
 	iconRegistry := OPBPMNIcon current.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
 	lightForms := Dictionary new.
 	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
 			OPIcons resetIcons.
 			iconSelectors do: [ :selector |
-					| firstForm secondForm |
+					| firstForm secondForm formSet form2x |
 					firstForm := iconRegistry perform: selector.
 					secondForm := iconRegistry perform: selector.
+					formSet := OPBPMNIcon formSetAt: selector ifAbsent: [ nil ].
 					self assert: firstForm isForm description: (String streamContents: [ :stream |
 								 stream nextPutAll: 'OPBPMNIcon>>#'.
 								 stream nextPutAll: selector asString.
 								 stream nextPutAll: ' must return a Form' ]).
 					self assert: secondForm identicalTo: firstForm.
+					self assert: formSet isNotNil description: 'Cached FormSet must exist for every BPMN icon'.
+					form2x := formSet forms detect: [ :each | each extent = (firstForm extent * 2) ] ifNone: [ nil ].
+					self assert: form2x isNotNil description: 'Cached FormSet must contain a 2x Form'.
+					self assert: (formMapping at: firstForm ifAbsent: [ nil ]) identicalTo: form2x.
 					lightForms at: selector put: firstForm ] ].
 
 	{
@@ -127,18 +164,26 @@ OPBPMNIconsTest >> testAllMonochromeIconsCachePerThemeAndAdaptInDarkThemes [
 		DarkBlueTheme new } do: [ :darkTheme |
 			OPIconThemeAdapter useUITheme: darkTheme during: [
 					iconSelectors do: [ :selector |
-							| lightForm darkForm cachedDarkForm lightAlphas darkAlphas |
+							| lightForm darkForm cachedDarkForm formSet darkForm2x lightAlphas darkAlphas |
 							lightForm := lightForms at: selector.
 							darkForm := iconRegistry perform: selector.
 							cachedDarkForm := iconRegistry perform: selector.
+							formSet := OPBPMNIcon formSetAt: selector ifAbsent: [ nil ].
+							darkForm2x := formSet forms detect: [ :each | each extent = (darkForm extent * 2) ] ifNone: [ nil ].
 							self assert: cachedDarkForm identicalTo: darkForm.
 							self assert: darkForm extent equals: lightForm extent.
+							self assert: darkForm2x isNotNil description: 'Dark cached FormSet must contain a 2x Form'.
+							self assert: (formMapping at: darkForm ifAbsent: [ nil ]) identicalTo: darkForm2x.
 							lightAlphas := self alphaValuesOf: lightForm.
 							darkAlphas := self alphaValuesOf: darkForm.
 							1 to: lightAlphas size do: [ :index |
 							(lightAlphas at: index) = 0 ifTrue: [ self assert: (darkAlphas at: index) equals: 0 ] ].
 							self assert: (self averageOpaqueLuminanceOf: darkForm) > 0.65 description: (String streamContents: [ :stream |
-										 stream nextPutAll: 'Dark-adapted OPBPMNIcon>>#'.
+										 stream nextPutAll: 'Dark-adapted 1x OPBPMNIcon>>#'.
+										 stream nextPutAll: selector asString.
+										 stream nextPutAll: ' must achieve luminance above 0.65' ]).
+							self assert: (self averageOpaqueLuminanceOf: darkForm2x) > 0.65 description: (String streamContents: [ :stream |
+										 stream nextPutAll: 'Dark-adapted 2x OPBPMNIcon>>#'.
 										 stream nextPutAll: selector asString.
 										 stream nextPutAll: ' must achieve luminance above 0.65' ]) ] ] ].
 
@@ -148,6 +193,26 @@ OPBPMNIconsTest >> testAllMonochromeIconsCachePerThemeAndAdaptInDarkThemes [
 			OPDiagramTheme announceThemeChanged.
 			afterReset := iconRegistry activity.
 			self deny: afterReset identicalTo: beforeReset ]
+]
+
+{ #category : 'tests' }
+OPBPMNIconsTest >> testAllMonochromeIconsHaveNoOpaqueLightGrayMattePixels [
+
+	| iconRegistry |
+	iconRegistry := OPBPMNIcon current.
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			| accessLinkFormSet |
+			OPIcons resetIcons.
+			OPBPMNIcons accessLink16Icon.
+			accessLinkFormSet := OPBPMNIcons formSetAt: #accessLink16Icon ifAbsent: [ nil ].
+			self assert: accessLinkFormSet isNotNil description: 'Cached FormSet must exist for accessLink16Icon'.
+			accessLinkFormSet forms do: [ :eachForm | self assert: (self opaqueLightGrayPixelCountOf: eachForm) equals: 0 ].
+			self monochromeIconSelectors , self paletteIconSelectors do: [ :selector |
+					| formSet |
+					iconRegistry perform: selector.
+					formSet := OPBPMNIcon formSetAt: selector ifAbsent: [ nil ].
+					self assert: formSet isNotNil description: 'Cached FormSet must exist for every BPMN icon'.
+					formSet forms do: [ :eachForm | self assert: (self opaqueLightGrayPixelCountOf: eachForm) equals: 0 ] ] ]
 ]
 
 { #category : 'tests' }
@@ -203,31 +268,103 @@ OPBPMNIconsTest >> testInheritsFromOPIconsAndBPMNIconsResolvesThroughIconProvide
 { #category : 'tests' }
 OPBPMNIconsTest >> testLogoAdaptsDarkStrokesAndDoesNotShadowCoreLogo [
 
-	| iconRegistry lightLogo provider |
+	| iconRegistry lightLogo formMapping provider |
 	iconRegistry := OPBPMNIcon current.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
 	lightLogo := OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
-			             | firstLogo secondLogo |
+			             | firstLogo secondLogo formSet form2x |
 			             OPIcons resetIcons.
 			             firstLogo := iconRegistry logo.
 			             secondLogo := iconRegistry logo.
+			             formSet := OPBPMNIcon formSetAt: #logo ifAbsent: [ nil ].
 			             self assert: secondLogo identicalTo: firstLogo.
+			             self assert: firstLogo extent equals: 16 @ 16.
+			             self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+					             (16 @ 16).
+					             (32 @ 32) }.
+			             form2x := formSet forms detect: [ :each | each extent = (32 @ 32) ].
+			             self assert: (formMapping at: firstLogo ifAbsent: [ nil ]) identicalTo: form2x.
 			             firstLogo ].
 
 	{
 		PharoDarkTheme new.
 		DarkBlueTheme new } do: [ :darkTheme |
 			OPIconThemeAdapter useUITheme: darkTheme during: [
-					| darkLogo cachedDarkLogo |
+					| darkLogo cachedDarkLogo formSet darkLogo2x |
 					darkLogo := iconRegistry logo.
 					cachedDarkLogo := iconRegistry logo.
+					formSet := OPBPMNIcon formSetAt: #logo ifAbsent: [ nil ].
+					darkLogo2x := formSet forms detect: [ :each | each extent = (32 @ 32) ] ifNone: [ nil ].
 					self assert: cachedDarkLogo identicalTo: darkLogo.
 					self assert: darkLogo extent equals: lightLogo extent.
+					self assert: darkLogo2x isNotNil description: 'Dark cached logo FormSet must contain a 2x Form'.
+					self assert: (formMapping at: darkLogo ifAbsent: [ nil ]) identicalTo: darkLogo2x.
 					self
 						assert: (self averageOpaqueLuminanceOf: darkLogo) > 0.60
-						description: 'Dark-adapted BPMN logo must lift dark strokes above 0.60 luminance' ] ].
+						description: 'Dark-adapted 1x BPMN logo must lift dark strokes above 0.60 luminance'.
+					self
+						assert: (self averageOpaqueLuminanceOf: darkLogo2x) > 0.60
+						description: 'Dark-adapted 2x BPMN logo must lift dark strokes above 0.60 luminance' ] ].
 
 	provider := OPIconProvider new.
 	OPIconThemeAdapter
 		useUITheme: PharoLightTheme new
 		during: [ self assert: (provider iconNamed: #logo ifAbsent: [ nil ]) identicalTo: OPCoreIcons logo ]
+]
+
+{ #category : 'tests' }
+OPBPMNIconsTest >> testPaletteIconsHave32x16And64x32FormSetsAndAreWiredOnlyInPalette [
+
+	| iconRegistry palette diagramController poolEntry laneEntry |
+	iconRegistry := OPBPMNIcon current.
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			OPIcons resetIcons.
+			self paletteIconSelectors do: [ :selector |
+					| form1x formSet |
+					form1x := iconRegistry perform: selector.
+					formSet := OPBPMNIcon formSetAt: selector ifAbsent: [ nil ].
+					self assert: form1x extent equals: 32 @ 16.
+					self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+							(32 @ 16).
+							(64 @ 32) } ].
+			palette := OPPalette newApplication: OPApplication current.
+			diagramController := OPBPMNDiagramController new.
+			diagramController initializePalette: palette.
+			poolEntry := palette entries detect: [ :eachEntry | eachEntry label = 'Pool' ].
+			laneEntry := palette entries detect: [ :eachEntry | eachEntry label = 'Lane' ].
+			self assert: poolEntry icon identicalTo: iconRegistry poolPalette.
+			self assert: laneEntry icon identicalTo: iconRegistry lanePalette.
+			self assert: OPBPMNPoolViewModel new icon identicalTo: iconRegistry pool.
+			self assert: OPBPMNLaneViewModel new icon identicalTo: iconRegistry lane.
+			self assert: OPBPMNPoolViewModel new icon extent equals: 16 @ 16.
+			self assert: OPBPMNLaneViewModel new icon extent equals: 16 @ 16 ]
+]
+
+{ #category : 'tests' }
+OPBPMNIconsTest >> testStandardIconsHave16x16And32x32FormSets [
+
+	| iconRegistry formMapping |
+	iconRegistry := OPBPMNIcon current.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			| accessLinkForm accessLinkFormSet accessLink2x |
+			OPIcons resetIcons.
+			accessLinkForm := OPBPMNIcons accessLink16Icon.
+			accessLinkFormSet := OPBPMNIcons formSetAt: #accessLink16Icon ifAbsent: [ nil ].
+			self assert: accessLinkForm extent equals: 16 @ 16.
+			self assertCollection: (accessLinkFormSet forms collect: #extent) hasSameElements: {
+					(16 @ 16).
+					(32 @ 32) }.
+			accessLink2x := accessLinkFormSet forms detect: [ :each | each extent = (32 @ 32) ].
+			self assert: (formMapping at: accessLinkForm ifAbsent: [ nil ]) identicalTo: accessLink2x.
+			self standardIconSelectors do: [ :selector |
+					| form1x formSet form2x |
+					form1x := iconRegistry perform: selector.
+					formSet := OPBPMNIcon formSetAt: selector ifAbsent: [ nil ].
+					self assert: form1x extent equals: 16 @ 16.
+					self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+							(16 @ 16).
+							(32 @ 32) }.
+					form2x := formSet forms detect: [ :each | each extent = (32 @ 32) ].
+					self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x ] ]
 ]

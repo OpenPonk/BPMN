@@ -86,8 +86,8 @@ OPBPMNDiagramController >> initializePalette: aPalette [
 		icon: OPBPMNIcon current intermediateEvent;
 		newCreationTool: 'End Event' factory: [ OPBPMNEndEventController new ] icon: OPBPMNIcon current endEvent;
 		newCreationTool: 'Gateway' factory: [ OPBPMNGatewayController new ] icon: OPBPMNIcon current gateway;
-		newCreationTool: 'Pool' factory: [ OPBPMNPoolController new ] icon: OPBPMNIcon current pool;
-		newCreationTool: 'Lane' factory: [ OPBPMNLaneController new ] icon: OPBPMNIcon current lane;
+		newCreationTool: 'Pool' factory: [ OPBPMNPoolController new ] icon: OPBPMNIcon current poolPalette;
+		newCreationTool: 'Lane' factory: [ OPBPMNLaneController new ] icon: OPBPMNIcon current lanePalette;
 		newCreationTool: 'Expanded SubProcess' factory: [ OPBPMNSubProcessController new ] icon: OPBPMNIcon current expandedSubprocess;
 		newCreationTool: 'Collapsed SubProcess'
 		factory: [ OPBPMNCollapsedSubProcessController new ]
