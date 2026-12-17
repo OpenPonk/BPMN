@@ -1,0 +1,9 @@
+{
+    "id":  "bpmn",
+    "title":  "BPMN",
+    "file":  "notations/bpmn.md",
+    "pluginClass":  "OPBPMNPlugin",
+    "parent":  "notations",
+    "order":  30,
+    "description":  "Business processes with pools, lanes, events, gateways, sub-processes, validation, simulation, and XML export."
+}
