@@ -100,3 +100,20 @@ OPBPMNDiagramController >> initializePalette: aPalette [
 		newConnectionCreationTool: 'Association' factory: [ OPBPMNAssociationController new ] icon: OPBPMNIcons accessLink16Icon;
 		newCreationTool: 'Annotation' factory: [ OPBPMNAnnotationController new ] icon: (aPalette iconNamed: #smallLeftFlush)
 ]
+
+{ #category : 'showing elements' }
+OPBPMNDiagramController >> sortDiagramElementsTopologically: aCollection [
+
+	| firstLane poolShape elementSet orderedLanes orderedLaneSet remainingElements |
+	aCollection size <= 1 ifTrue: [ ^ super sortDiagramElementsTopologically: aCollection ].
+	firstLane := aCollection
+		             detect: [ :eachElement |
+		             (eachElement isKindOf: OPBPMNLaneShape) and: [ eachElement owningElement isKindOf: OPBPMNPoolShape ] ]
+		             ifNone: [ ^ super sortDiagramElementsTopologically: aCollection ].
+	poolShape := firstLane owningElement.
+	elementSet := aCollection asIdentitySet.
+	orderedLanes := poolShape laneElements select: [ :eachLane | elementSet includes: eachLane ].
+	orderedLaneSet := orderedLanes asIdentitySet.
+	remainingElements := aCollection reject: [ :eachElement | orderedLaneSet includes: eachElement ].
+	^ super sortDiagramElementsTopologically: orderedLanes , remainingElements
+]

@@ -475,6 +475,81 @@ OPBPMNPoolShapeTest >> testTranslatingAndResizingWidthDoesNotChangeLaneHeights [
 ]
 
 { #category : 'tests - undo' }
+OPBPMNPoolShapeTest >> testUndoRemoveAndHideOrderFulfillmentPoolRestoresExactElementPositions [
+
+	| model project diagram projectController diagramController poolModel salesLane warehouseLane allNodeModels initialPoolRect initialSalesRect initialWarehouseRect initialNodePositions verifyExactState |
+	model := OPBPMNExamples exampleOrderFulfillment.
+	project := OPProject named: 'OrderFulfillmentIssue2'.
+	project addModel: model.
+	diagram := OPOpenPonkDiagram forModelElement: model.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPBPMNDiagramController new.
+	projectController addDiagramController: diagramController.
+	diagramController
+		canvasPresenter: OPHeadlessCanvasPresenter new;
+		diagramElement: diagram;
+		model: model.
+	diagramController
+		showAllElements;
+		applyDefaultLayout.
+	projectController undoManager clear.
+
+	poolModel := (diagramController controllers detect: [ :eachController |
+		              (eachController isKindOf: OPBPMNPoolController) and: [ eachController model name = 'Order Fulfillment' ] ]) model.
+	salesLane := poolModel laneNamed: 'Sales'.
+	warehouseLane := poolModel laneNamed: 'Warehouse'.
+	allNodeModels := (diagramController controllers select: [ :eachController | eachController diagramElement isKindOf: OPBoundNode ])
+		                 collect: #model
+		                 as: Array.
+	initialPoolRect := (diagramController controllerForModel: poolModel) diagramElement roassalShape encompassingRectangle copy.
+	initialSalesRect := (diagramController controllerForModel: salesLane) diagramElement roassalShape encompassingRectangle copy.
+	initialWarehouseRect := (diagramController controllerForModel: warehouseLane) diagramElement roassalShape encompassingRectangle
+		                        copy.
+	initialNodePositions := (allNodeModels collect: [ :eachModel |
+		                         eachModel
+		                         -> (diagramController controllerForModel: eachModel) diagramElement roassalShape position copy ])
+		                        asDictionary.
+
+	verifyExactState := [
+		                    self
+			                    assert: (diagramController controllerForModel: poolModel) diagramElement roassalShape encompassingRectangle
+			                    equals: initialPoolRect.
+		                    self
+			                    assert: (diagramController controllerForModel: salesLane) diagramElement roassalShape encompassingRectangle
+			                    equals: initialSalesRect.
+		                    self
+			                    assert:
+			                    (diagramController controllerForModel: warehouseLane) diagramElement roassalShape encompassingRectangle
+			                    equals: initialWarehouseRect.
+		                    allNodeModels do: [ :eachModel |
+				                    self
+					                    assert: (diagramController controllerForModel: eachModel) diagramElement roassalShape position
+					                    equals: (initialNodePositions at: eachModel) ] ].
+
+	diagramController removeModelElement: poolModel.
+	projectController undoManager undo.
+	verifyExactState value.
+
+	projectController undoManager redo.
+	self
+		deny: (diagramController hasControllerForModel: poolModel)
+		description: 'Redoing pool removal must remove pool controller from diagram'.
+
+	projectController undoManager undo.
+	verifyExactState value.
+
+	projectController undoManager inTransaction: [
+		projectController undoManager execute: (OPHideDiagramElementCommand model: poolModel diagramController: diagramController) ].
+	self
+		deny: (diagramController hasControllerForModel: poolModel)
+		description: 'Hiding pool must remove pool controller from diagram'.
+
+	projectController undoManager undo.
+	verifyExactState value
+]
+
+{ #category : 'tests - undo' }
 OPBPMNPoolShapeTest >> testUndoRemovePoolPreservesLaneOrder [
 
 	| model project diagram undoManager projectController diagramController poolController poolModel removeCmd restoredPoolController restoredPoolModel |

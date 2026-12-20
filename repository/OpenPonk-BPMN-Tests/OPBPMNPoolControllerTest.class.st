@@ -182,6 +182,137 @@ OPBPMNPoolControllerTest >> testCannotBeTargetForFlowNodeWhenPoolHasLanes [
 ]
 
 { #category : 'tests' }
+OPBPMNPoolControllerTest >> testDisplacingLanesTranslatesInternalAndSharedEdgeWaypoints [
+
+	| processModel project diagram projectController orderDiagramController poolModel salesLane salesLaneController salesLaneShape subProcessModel salesFlowShape subProcessFlowShape boundaryFlowShape crossLaneFlowShape warehouseFlowShape messageFlowShape flowAnnotationModel flowAssociationModel flowAssociationShape setSingleBendPoint initialWaypoints |
+	processModel := OPBPMNExamples exampleOrderFulfillment.
+	project := OPProject named: 'OrderFulfillmentWaypoints'.
+	project addModel: processModel.
+	diagram := OPOpenPonkDiagram forModelElement: processModel.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	orderDiagramController := OPBPMNDiagramController new.
+	projectController addDiagramController: orderDiagramController.
+	orderDiagramController
+		canvasPresenter: OPHeadlessCanvasPresenter new;
+		diagramElement: diagram;
+		model: processModel.
+	orderDiagramController
+		showAllElements;
+		applyDefaultLayout.
+
+	poolModel := (orderDiagramController controllers detect: [ :eachController |
+		              (eachController isKindOf: OPBPMNPoolController) and: [ eachController model name = 'Order Fulfillment' ] ]) model.
+	salesLane := poolModel laneNamed: 'Sales'.
+	salesLaneController := orderDiagramController controllerForModel: salesLane.
+	salesLaneShape := salesLaneController diagramElement.
+	subProcessModel := (orderDiagramController controllers detect: [ :eachController |
+		                    eachController isKindOf: OPBPMNSubProcessController ]) model.
+
+	salesFlowShape := (orderDiagramController controllers detect: [ :eachController |
+		                   (eachController isKindOf: OPBPMNFlowController) and: [ eachController model source name = 'Order Placed' ] ])
+		                  diagramElement.
+	subProcessFlowShape := (orderDiagramController controllers detect: [ :eachController |
+			                        (eachController isKindOf: OPBPMNFlowController) and: [
+				                        eachController model source owner == subProcessModel and: [
+					                        eachController model target name = 'Order from Vendor' ] ] ]) diagramElement.
+	boundaryFlowShape := (orderDiagramController controllers detect: [ :eachController |
+		                      (eachController isKindOf: OPBPMNFlowController) and: [ eachController model name = 'SLA Breach' ] ])
+		                     diagramElement.
+	crossLaneFlowShape := (orderDiagramController controllers detect: [ :eachController |
+		                       (eachController isKindOf: OPBPMNFlowController) and: [ eachController model name = 'In Stock' ] ])
+		                      diagramElement.
+	warehouseFlowShape := (orderDiagramController controllers detect: [ :eachController |
+		                       (eachController isKindOf: OPBPMNFlowController) and: [
+			                       eachController model source name = 'Prepare Shipment' ] ]) diagramElement.
+	messageFlowShape := (orderDiagramController controllers detect: [ :eachController |
+		                     eachController isKindOf: OPBPMNMessageFlowController ]) diagramElement.
+
+	flowAnnotationModel := OPBPMNAnnotationModel new
+		                       text: 'Bent flow note';
+		                       yourself.
+	flowAssociationModel := OPBPMNAssociationModel new
+		                        source: flowAnnotationModel;
+		                        target: salesFlowShape modelElement;
+		                        associationDirection: OPBPMNAssociationModel associationDirectionNone;
+		                        yourself.
+	flowAnnotationModel addAssociation: flowAssociationModel.
+	salesFlowShape modelElement addAssociation: flowAssociationModel.
+	salesLane add: flowAnnotationModel.
+	orderDiagramController
+		showWithoutDependentInDiagramModel: flowAnnotationModel;
+		showWithoutDependentInDiagramModel: flowAssociationModel.
+	(orderDiagramController controllerForModel: flowAnnotationModel) diagramElement
+		bounds: (OPNodeBounds withPosition: 180 @ 300 extent: 100 @ 40);
+		updateRenderFromSelf.
+	flowAssociationShape := (orderDiagramController controllerForModel: flowAssociationModel) diagramElement.
+	projectController undoManager clear.
+
+	setSingleBendPoint := [ :anEdgeShape :anOffset |
+		                      | startPoint endPoint bendPoint |
+		                      startPoint := anEdgeShape roassalShape controlPoints first.
+		                      endPoint := anEdgeShape roassalShape controlPoints last.
+		                      bendPoint := startPoint + endPoint / 2 + anOffset.
+		                      anEdgeShape waypoints: {
+				                      startPoint.
+				                      bendPoint.
+				                      endPoint }.
+		                      anEdgeShape updateRenderFromSelf.
+		                      bendPoint ].
+
+	initialWaypoints := Dictionary newFrom: {
+			                    (salesFlowShape -> (setSingleBendPoint value: salesFlowShape value: 0 @ -30)).
+			                    (subProcessFlowShape -> (setSingleBendPoint value: subProcessFlowShape value: 0 @ -25)).
+			                    (boundaryFlowShape -> (setSingleBendPoint value: boundaryFlowShape value: 0 @ 25)).
+			                    (crossLaneFlowShape -> (setSingleBendPoint value: crossLaneFlowShape value: 20 @ 0)).
+			                    (warehouseFlowShape -> (setSingleBendPoint value: warehouseFlowShape value: 0 @ -25)).
+			                    (messageFlowShape -> (setSingleBendPoint value: messageFlowShape value: 30 @ 0)).
+			                    (flowAssociationShape -> (setSingleBendPoint value: flowAssociationShape value: -15 @ 0)) }.
+
+	"Phase A: Prepend lane before Sales -> Sales and Warehouse both shift by 0 @ 220; Customer does not"
+	salesLaneController addAsTargetFor: OPBPMNLaneController new onPosition: salesLaneShape roassalShape position - (0 @ 30).
+
+	{
+		salesFlowShape.
+		subProcessFlowShape.
+		boundaryFlowShape.
+		crossLaneFlowShape.
+		warehouseFlowShape.
+		flowAssociationShape } do: [ :eachEdgeShape |
+			| expectedBendPoint |
+			expectedBendPoint := (initialWaypoints at: eachEdgeShape) + (0 @ 220).
+			self assert: eachEdgeShape roassalShape innerControlPoints equals: { expectedBendPoint }.
+			self assert: eachEdgeShape innerWaypoints equals: { expectedBendPoint } ].
+	self assert: messageFlowShape roassalShape innerControlPoints equals: { (initialWaypoints at: messageFlowShape) }.
+	self assert: messageFlowShape innerWaypoints equals: { (initialWaypoints at: messageFlowShape) }.
+
+	"Undo prepending lane -> all translated waypoints restore"
+	projectController undoManager undo.
+	{
+		salesFlowShape.
+		subProcessFlowShape.
+		boundaryFlowShape.
+		crossLaneFlowShape.
+		warehouseFlowShape.
+		flowAssociationShape.
+		messageFlowShape } do: [ :eachEdgeShape |
+			| expectedBendPoint |
+			expectedBendPoint := initialWaypoints at: eachEdgeShape.
+			self assert: eachEdgeShape roassalShape innerControlPoints equals: { expectedBendPoint }.
+			self assert: eachEdgeShape innerWaypoints equals: { expectedBendPoint } ].
+
+	"Phase B: Insert middle lane -> only Warehouse shifts by 0 @ 220; cross-lane flow keeps its waypoint"
+	salesLaneController addAsTargetFor: OPBPMNLaneController new onPosition: salesLaneShape roassalShape position + (0 @ 30).
+
+	self
+		assert: warehouseFlowShape roassalShape innerControlPoints
+		equals: { ((initialWaypoints at: warehouseFlowShape) + (0 @ 220)) }.
+	self assert: warehouseFlowShape innerWaypoints equals: { ((initialWaypoints at: warehouseFlowShape) + (0 @ 220)) }.
+	self assert: crossLaneFlowShape roassalShape innerControlPoints equals: { (initialWaypoints at: crossLaneFlowShape) }.
+	self assert: crossLaneFlowShape innerWaypoints equals: { (initialWaypoints at: crossLaneFlowShape) }
+]
+
+{ #category : 'tests' }
 OPBPMNPoolControllerTest >> testFigureRefresh [
 
 	| text |
@@ -323,6 +454,107 @@ OPBPMNPoolControllerTest >> testPoolShrinksUpwardsWhenRemovingLaneWithRemainingL
 ]
 
 { #category : 'tests' }
+OPBPMNPoolControllerTest >> testPrependingLaneDisplacesSubProcessContentsUpdatesBoundsAndSupportsUndoRedo [
+
+	| processModel project diagram projectController orderDiagramController poolModel salesLaneController salesLaneShape subProcessModel subStartModel vendorTaskModel subEndModel boundaryModel customerPoolModel movedNodeModels initialShapePositions initialBoundsPositions initialBoundaryPosition initialCustomerPosition newLaneController |
+	processModel := OPBPMNExamples exampleOrderFulfillment.
+	project := OPProject named: 'OrderFulfillmentIssue1'.
+	project addModel: processModel.
+	diagram := OPOpenPonkDiagram forModelElement: processModel.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	orderDiagramController := OPBPMNDiagramController new.
+	projectController addDiagramController: orderDiagramController.
+	orderDiagramController
+		canvasPresenter: OPHeadlessCanvasPresenter new;
+		diagramElement: diagram;
+		model: processModel.
+	orderDiagramController
+		showAllElements;
+		applyDefaultLayout.
+	projectController undoManager clear.
+
+	poolModel := (orderDiagramController controllers detect: [ :eachController |
+		              (eachController isKindOf: OPBPMNPoolController) and: [ eachController model name = 'Order Fulfillment' ] ]) model.
+	customerPoolModel := (orderDiagramController controllers detect: [ :eachController |
+		                      (eachController isKindOf: OPBPMNPoolController) and: [ eachController model name = 'Customer' ] ]) model.
+	salesLaneController := orderDiagramController controllerForModel: (poolModel laneNamed: 'Sales').
+	salesLaneShape := salesLaneController diagramElement.
+	subProcessModel := (orderDiagramController controllers detect: [ :eachController |
+		                    eachController isKindOf: OPBPMNSubProcessController ]) model.
+	subStartModel := (orderDiagramController controllers detect: [ :eachController |
+		                  (eachController isKindOf: OPBPMNStartEventController) and: [ eachController model owner == subProcessModel ] ])
+		                 model.
+	vendorTaskModel := (orderDiagramController controllers detect: [ :eachController |
+		                    (eachController isKindOf: OPBPMNActivityController) and: [ eachController model name = 'Order from Vendor' ] ])
+		                   model.
+	subEndModel := (orderDiagramController controllers detect: [ :eachController |
+		                (eachController isKindOf: OPBPMNEndEventController) and: [ eachController model name = 'Vendor Ordered' ] ])
+		               model.
+	boundaryModel := (orderDiagramController controllers detect: [ :eachController |
+		                  eachController isKindOf: OPBPMNBoundaryEventController ]) model.
+
+	movedNodeModels := (orderDiagramController controllers select: [ :eachController |
+			                    (eachController diagramElement isKindOf: OPBoundNode) and: [
+					                    eachController diagramElement isPositionableByUser and: [
+						                    eachController model ~~ poolModel and: [ eachController model ~~ customerPoolModel ] ] ] ])
+		                   collect: #model
+		                   as: Array.
+	self assertCollection: movedNodeModels includesAll: {
+			subProcessModel.
+			subStartModel.
+			vendorTaskModel.
+			subEndModel }.
+
+	initialShapePositions := (movedNodeModels collect: [ :eachModel |
+		                          eachModel
+		                          -> (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position copy ])
+		                         asDictionary.
+	initialBoundsPositions := (movedNodeModels collect: [ :eachModel |
+		                           eachModel
+		                           -> (orderDiagramController controllerForModel: eachModel) diagramElement bounds position copy ])
+		                          asDictionary.
+	initialBoundaryPosition := (orderDiagramController controllerForModel: boundaryModel) diagramElement roassalShape position copy.
+	initialCustomerPosition := (orderDiagramController controllerForModel: customerPoolModel) diagramElement roassalShape position
+		                           copy.
+
+	newLaneController := OPBPMNLaneController new.
+	salesLaneController addAsTargetFor: newLaneController onPosition: salesLaneShape roassalShape position - (0 @ 30).
+
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( '' 'Sales' 'Warehouse' ).
+	movedNodeModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (initialShapePositions at: eachModel) + (0 @ 220).
+			self assert: eachShape bounds position equals: (initialBoundsPositions at: eachModel) + (0 @ 220) ].
+	self
+		assert: (orderDiagramController controllerForModel: boundaryModel) diagramElement roassalShape position
+		equals: initialBoundaryPosition + (0 @ 220).
+	self
+		assert: (orderDiagramController controllerForModel: customerPoolModel) diagramElement roassalShape position
+		equals: initialCustomerPosition.
+
+	projectController undoManager undo.
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( 'Sales' 'Warehouse' ).
+	movedNodeModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (initialShapePositions at: eachModel).
+			self assert: eachShape bounds position equals: (initialBoundsPositions at: eachModel) ].
+	self
+		assert: (orderDiagramController controllerForModel: boundaryModel) diagramElement roassalShape position
+		equals: initialBoundaryPosition.
+
+	projectController undoManager redo.
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( '' 'Sales' 'Warehouse' ).
+	movedNodeModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (initialShapePositions at: eachModel) + (0 @ 220).
+			self assert: eachShape bounds position equals: (initialBoundsPositions at: eachModel) + (0 @ 220) ]
+]
+
+{ #category : 'tests' }
 OPBPMNPoolControllerTest >> testRemovingLaneInMiddleDisplacesFlowNodesUpwardInSubsequentLanes [
 	| poolModel firstLaneModel secondLaneModel thirdLaneModel taskModel thirdLaneController taskController initialTaskPosition expectedTaskPosition |
 	poolModel := OPBPMNPoolModel new name: 'Order Fulfillment'.
@@ -357,6 +589,99 @@ OPBPMNPoolControllerTest >> testRemovingLaneInMiddleDisplacesFlowNodesUpwardInSu
 	self 
 		assert: taskController diagramElement roassalShape position 
 		equals: expectedTaskPosition
+]
+
+{ #category : 'tests' }
+OPBPMNPoolControllerTest >> testRemovingWarehouseAfterInsertingMiddleLaneRestoresElementsInsideWarehouseOnUndo [
+
+	| processModel project diagram projectController orderDiagramController poolModel salesLane warehouseLane salesLaneController warehouseElementModels initialPositions afterInsertWarehouseRect afterInsertPositions middleLaneRect restoredWarehouseRect |
+	processModel := OPBPMNExamples exampleOrderFulfillment.
+	project := OPProject named: 'OrderFulfillmentIssue3'.
+	project addModel: processModel.
+	diagram := OPOpenPonkDiagram forModelElement: processModel.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	orderDiagramController := OPBPMNDiagramController new.
+	projectController addDiagramController: orderDiagramController.
+	orderDiagramController
+		canvasPresenter: OPHeadlessCanvasPresenter new;
+		diagramElement: diagram;
+		model: processModel.
+	orderDiagramController
+		showAllElements;
+		applyDefaultLayout.
+	projectController undoManager clear.
+
+	poolModel := (orderDiagramController controllers detect: [ :eachController |
+		              (eachController isKindOf: OPBPMNPoolController) and: [ eachController model name = 'Order Fulfillment' ] ]) model.
+	salesLane := poolModel laneNamed: 'Sales'.
+	warehouseLane := poolModel laneNamed: 'Warehouse'.
+	salesLaneController := orderDiagramController controllerForModel: salesLane.
+	warehouseElementModels := warehouseLane elements copy asArray.
+	self assert: warehouseElementModels size equals: 4.
+	initialPositions := (warehouseElementModels collect: [ :eachModel |
+		                     eachModel
+		                     -> (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position copy ])
+		                    asDictionary.
+
+	"1. Insert new lane in the middle (below center of Sales)"
+	salesLaneController
+		addAsTargetFor: OPBPMNLaneController new
+		onPosition: salesLaneController diagramElement roassalShape position + (0 @ 30).
+
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( 'Sales' '' 'Warehouse' ).
+	afterInsertWarehouseRect := (orderDiagramController controllerForModel: warehouseLane) diagramElement roassalShape
+		                            encompassingRectangle copy.
+	afterInsertPositions := (warehouseElementModels collect: [ :eachModel |
+		                         eachModel
+		                         -> (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position copy ])
+		                        asDictionary.
+	warehouseElementModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (initialPositions at: eachModel) + (0 @ 220).
+			self assert: eachShape bounds position equals: (initialPositions at: eachModel) + (0 @ 220) ].
+
+	"2. Remove Warehouse lane and Undo"
+	orderDiagramController removeModelElement: warehouseLane.
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( 'Sales' '' ).
+
+	projectController undoManager undo.
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( 'Sales' '' 'Warehouse' ).
+	middleLaneRect := (orderDiagramController controllerForModel: poolModel lanes second) diagramElement roassalShape
+		                  encompassingRectangle.
+	restoredWarehouseRect := (orderDiagramController controllerForModel: warehouseLane) diagramElement roassalShape
+		                         encompassingRectangle.
+	self assert: restoredWarehouseRect equals: afterInsertWarehouseRect.
+	warehouseElementModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (afterInsertPositions at: eachModel).
+			self assert: eachShape bounds position equals: (afterInsertPositions at: eachModel).
+			self
+				assert: (restoredWarehouseRect containsPoint: eachShape roassalShape position)
+				description: 'Restored Warehouse element must lie inside restored Warehouse lane'.
+			self
+				deny: (middleLaneRect containsPoint: eachShape roassalShape position)
+				description: 'Restored Warehouse element must not lie inside the middle lane' ].
+
+	"3. Redo, Undo again, and Undo middle-lane insertion"
+	projectController undoManager redo.
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( 'Sales' '' ).
+
+	projectController undoManager undo.
+	warehouseElementModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (afterInsertPositions at: eachModel) ].
+
+	projectController undoManager undo.
+	self assert: (poolModel lanes collect: #name as: Array) equals: #( 'Sales' 'Warehouse' ).
+	warehouseElementModels do: [ :eachModel |
+			| eachShape |
+			eachShape := (orderDiagramController controllerForModel: eachModel) diagramElement.
+			self assert: eachShape roassalShape position equals: (initialPositions at: eachModel).
+			self assert: eachShape bounds position equals: (initialPositions at: eachModel) ]
 ]
 
 { #category : 'tests - resizing' }

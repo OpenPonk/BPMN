@@ -65,33 +65,36 @@ OPBPMNPoolShape >> addSelectionDraggableInteraction [
 ]
 
 { #category : 'geometry' }
-OPBPMNPoolShape >> adjustExtentToLanes [
-	"Adjusts pool extent and position to fit its contained lanes without triggering interactive resize."
-	| lanes currentShape targetHeight heightDelta currentPosition targetRectangle newPosition newExtent |
+OPBPMNPoolShape >> adjustExtentToLaneElements: aLaneCollection [
+	"Adjusts pool extent and position to fit aLaneCollection without triggering interactive resize."
+
+	| currentShape targetHeight heightDelta currentPosition targetRectangle newPosition newExtent |
 	roassalShape ifNil: [ ^ self ].
-	lanes := self laneShapes.
-	lanes ifEmpty: [ ^ self ].
+	aLaneCollection ifEmpty: [ ^ self ].
 	currentShape := self roassalShape.
-	targetHeight := (lanes sumNumbers: [ :eachLane | eachLane laneHeight ]) asInteger.
+	targetHeight := (aLaneCollection sumNumbers: [ :eachLane | eachLane laneHeight ]) asInteger.
 	targetHeight := targetHeight max: self minimumHeight.
 	heightDelta := targetHeight - currentShape height.
 	heightDelta abs > 0.5 ifTrue: [
-		currentPosition := currentShape position.
-		newPosition := currentPosition x @ (currentPosition y + (heightDelta / 2)).
-		newExtent := currentShape width @ targetHeight.
-		targetRectangle := Rectangle
-			origin: (newPosition x - (newExtent x / 2)) @ (newPosition y - (newExtent y / 2))
-			extent: newExtent.
-		self lastRectangle: targetRectangle.
-		isAdjustingExtent := true.
-		[
-			currentShape extent: newExtent.
-			currentShape translateTo: newPosition.
-			self updateNameArea
-		] ensure: [ isAdjustingExtent := false ].
-		bounds ifNotNil: [
-			self bounds: (OPNodeBounds withPosition: targetRectangle floatCenter extent: targetRectangle extent) ] ].
-	self relocateLanesDisplacingElements: true
+			currentPosition := currentShape position.
+			newPosition := currentPosition x @ (currentPosition y + (heightDelta / 2)).
+			newExtent := currentShape width @ targetHeight.
+			targetRectangle := Rectangle origin: newPosition x - (newExtent x / 2) @ (newPosition y - (newExtent y / 2)) extent: newExtent.
+			self lastRectangle: targetRectangle.
+			isAdjustingExtent := true.
+			[
+				currentShape extent: newExtent.
+				currentShape translateTo: newPosition.
+				self updateNameArea ] ensure: [ isAdjustingExtent := false ].
+			bounds ifNotNil: [ self bounds: (OPNodeBounds withPosition: targetRectangle floatCenter extent: targetRectangle extent) ] ].
+	self relocateLanes: aLaneCollection displacingElements: true
+]
+
+{ #category : 'geometry' }
+OPBPMNPoolShape >> adjustExtentToLanes [
+	"Adjusts pool extent and position to fit its rendered lanes without triggering interactive resize."
+
+	self adjustExtentToLaneElements: self laneShapes
 ]
 
 { #category : 'private' }
@@ -127,6 +130,24 @@ OPBPMNPoolShape >> attachedShapes [
 OPBPMNPoolShape >> borderColor [
 
 	^ roassalShape ifNotNil: [ :activeShape | activeShape borderColor ] ifNil: [ self diagramTheme inkColor ]
+]
+
+{ #category : 'geometry' }
+OPBPMNPoolShape >> collectDisplacedLinesFor: aDeltasByShapeDictionary [
+
+	| translatedLines pendingShapes |
+	translatedLines := IdentityDictionary new.
+	pendingShapes := OrderedCollection withAll: aDeltasByShapeDictionary keys.
+	[ pendingShapes isNotEmpty ] whileTrue: [
+			| currentShape |
+			currentShape := pendingShapes removeFirst.
+			currentShape connectedLines do: [ :eachLine |
+					self
+						recordDisplacedLine: eachLine
+						using: aDeltasByShapeDictionary
+						into: translatedLines
+						pendingShapes: pendingShapes ] ].
+	^ translatedLines
 ]
 
 { #category : 'accessing' }
@@ -262,7 +283,7 @@ OPBPMNPoolShape >> ownedElement: aDiagramElement renderedIn: aCanvas [
 
 	super ownedElement: aDiagramElement renderedIn: aCanvas.
 	(aDiagramElement isKindOf: OPBPMNLaneShape) ifFalse: [ ^ self ].
-	self adjustExtentToLanes.
+	self adjustExtentToLaneElements: self laneElements.
 	self adoptOwnedElementsIntoLane: aDiagramElement
 ]
 
@@ -275,38 +296,75 @@ OPBPMNPoolShape >> ownedElementRemovedRender: aDiagramElement [
 ]
 
 { #category : 'geometry' }
+OPBPMNPoolShape >> recordDisplacedLine: aLine using: aDeltasByShapeDictionary into: aTranslatedLines pendingShapes: aPendingShapes [
+
+	| fromDelta toDelta |
+	(aTranslatedLines includesKey: aLine) ifTrue: [ ^ self ].
+	fromDelta := aDeltasByShapeDictionary at: aLine from ifAbsent: [ nil ].
+	toDelta := aDeltasByShapeDictionary at: aLine to ifAbsent: [ nil ].
+	(fromDelta isNotNil and: [ toDelta isNotNil and: [ fromDelta closeTo: toDelta ] ]) ifFalse: [ ^ self ].
+	aTranslatedLines at: aLine put: fromDelta.
+	(OPRSEdgeEndpointAnchor attachedAnchorsOn: aLine) do: [ :eachAnchor |
+			| anchorShape |
+			anchorShape := eachAnchor anchorShape.
+			aDeltasByShapeDictionary at: anchorShape put: fromDelta.
+			aPendingShapes add: anchorShape ]
+]
+
+{ #category : 'geometry' }
+OPBPMNPoolShape >> recordDisplacedShapesOf: aLaneShape delta: aDeltaPoint in: aDeltasByShapeDictionary [
+
+	aDeltasByShapeDictionary at: aLaneShape roassalShape put: aDeltaPoint.
+	aLaneShape containedRenderedNodeElements do: [ :eachNodeElement |
+		aDeltasByShapeDictionary at: eachNodeElement roassalShape put: aDeltaPoint ]
+]
+
+{ #category : 'geometry' }
 OPBPMNPoolShape >> relocateLanes [
 	self relocateLanesDisplacingElements: true
 ]
 
 { #category : 'geometry' }
-OPBPMNPoolShape >> relocateLanesDisplacingElements: aBoolean [
-	| lanes poolShape poolLeft poolTop poolInnerWidth currentY |
-	lanes := self laneShapes.
-	lanes ifEmpty: [ ^ self ].
+OPBPMNPoolShape >> relocateLanes: aLaneCollection displacingElements: aBoolean [
+
+	| poolShape poolLeft poolTop poolInnerWidth currentY deltasByShape |
+	aLaneCollection ifEmpty: [ ^ self ].
 	poolShape := self roassalShape.
 	poolLeft := poolShape position x - (poolShape width / 2).
 	poolTop := poolShape position y - (poolShape height / 2).
 	poolInnerWidth := (poolShape width - self nameAreaWidth) asInteger.
 	currentY := poolTop.
+	deltasByShape := IdentityDictionary new.
 
-	lanes do: [ :eachLane |
-		| currentHeight laneCenterX laneCenterY eachShape oldOrigin newOrigin deltaY |
-		eachShape := eachLane roassalShape.
-		oldOrigin := (eachShape position x - (eachShape width / 2)) @ (eachShape position y - (eachShape height / 2)).
-		currentHeight := eachLane laneHeight asInteger.
-		laneCenterX := poolLeft + self nameAreaWidth + (poolInnerWidth / 2).
-		laneCenterY := currentY + (currentHeight / 2).
-		eachShape
-			extent: poolInnerWidth @ currentHeight;
-			translateTo: laneCenterX @ laneCenterY.
-		currentY := currentY + currentHeight.
-		eachLane updatePosition.
-		newOrigin := (laneCenterX - (poolInnerWidth / 2)) @ (laneCenterY - (currentHeight / 2)).
-		deltaY := newOrigin y - oldOrigin y.
-		(aBoolean and: [ (deltaY closeTo: 0) not ]) ifTrue: [
-			eachLane translateContainedElementsPositionsBy: (0 @ deltaY) ] ].
+	aLaneCollection do: [ :eachLane |
+			| currentHeight |
+			currentHeight := eachLane laneHeight asInteger.
+			eachLane isRendered ifTrue: [
+					| laneCenterX laneCenterY eachShape oldOrigin newOrigin deltaY |
+					eachShape := eachLane roassalShape.
+					oldOrigin := eachShape position x - (eachShape width / 2) @ (eachShape position y - (eachShape height / 2)).
+					laneCenterX := poolLeft + self nameAreaWidth + (poolInnerWidth / 2).
+					laneCenterY := currentY + (currentHeight / 2).
+					eachShape
+						extent: poolInnerWidth @ currentHeight;
+						translateTo: laneCenterX @ laneCenterY.
+					eachLane updatePosition.
+					newOrigin := laneCenterX - (poolInnerWidth / 2) @ (laneCenterY - (currentHeight / 2)).
+					deltaY := newOrigin y - oldOrigin y.
+					(aBoolean and: [ (deltaY closeTo: 0) not ]) ifTrue: [
+							| deltaPoint |
+							deltaPoint := 0 @ deltaY.
+							eachLane translateContainedElementsPositionsBy: deltaPoint.
+							self recordDisplacedShapesOf: eachLane delta: deltaPoint in: deltasByShape ] ].
+			currentY := currentY + currentHeight ].
+	deltasByShape ifNotEmpty: [ self translateWaypointsForDisplacedShapes: deltasByShape ].
 	poolShape signalUpdate
+]
+
+{ #category : 'geometry' }
+OPBPMNPoolShape >> relocateLanesDisplacingElements: aBoolean [
+
+	self relocateLanes: self laneShapes displacingElements: aBoolean
 ]
 
 { #category : 'removing' }
@@ -319,7 +377,8 @@ OPBPMNPoolShape >> removeRender [
 	topBox := nil.
 	bottomBox := nil.
 	nameLabel := nil.
-	nameAreaSeparator := nil
+	nameAreaSeparator := nil.
+	lastRectangle := nil
 ]
 
 { #category : 'rendering' }
@@ -470,6 +529,18 @@ OPBPMNPoolShape >> strokeColor: aColor [
 	nameAreaSeparator ifNotNil: [ :separator | separator color: adaptedColor ]
 ]
 
+{ #category : 'geometry' }
+OPBPMNPoolShape >> translateWaypointsForDisplacedShapes: aDeltasByShapeDictionary [
+
+	(self collectDisplacedLinesFor: aDeltasByShapeDictionary) keysAndValuesDo: [ :eachLine :eachDelta |
+			((eachLine model isKindOf: OPEdge) and: [ eachLine innerControlPoints isNotEmpty ]) ifTrue: [
+					| edgeElement newInnerPoints |
+					edgeElement := eachLine model.
+					newInnerPoints := eachLine innerControlPoints collect: [ :eachPoint | eachPoint + eachDelta ].
+					edgeElement innerWaypoints: newInnerPoints.
+					edgeElement updateRenderFromSelf ] ]
+]
+
 { #category : 'updating' }
 OPBPMNPoolShape >> updateNameArea [
 	roassalShape ifNil: [ ^ self ].
@@ -486,17 +557,18 @@ OPBPMNPoolShape >> updateNameArea [
 { #category : 'roassal' }
 OPBPMNPoolShape >> updateRenderFromBounds [
 	"Updates visual render from bounds value object, adapting lane heights if bounds extent changed."
+
 	| targetRectangle |
 	bounds ifNil: [ ^ self ].
 	roassalShape ifNil: [ ^ self ].
-	targetRectangle := Rectangle center: bounds position extent: bounds extent.
+	targetRectangle := Rectangle origin: bounds origin extent: bounds extent.
 	(self lastRectangle isNotNil and: [ (self lastRectangle extent closeTo: targetRectangle extent) not ])
 		ifTrue: [ self resizeToRectangle: targetRectangle ]
 		ifFalse: [
-			self isResizableByUser ifTrue: [ roassalShape extent: bounds extent ].
-			self isPositionableByUser ifTrue: [ roassalShape translateTo: bounds position ].
-			self lastRectangle: targetRectangle.
-			self relocateLanesDisplacingElements: false ]
+				self isResizableByUser ifTrue: [ roassalShape extent: bounds extent ].
+				self isPositionableByUser ifTrue: [ roassalShape translateTo: bounds position ].
+				self lastRectangle: targetRectangle.
+				self relocateLanesDisplacingElements: false ]
 ]
 
 { #category : 'rendering' }

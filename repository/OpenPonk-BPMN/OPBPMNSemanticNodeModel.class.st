@@ -104,11 +104,6 @@ OPBPMNSemanticNodeModel >> printIdType [
 	^ '_6-'
 ]
 
-{ #category : 'accessing' }
-OPBPMNSemanticNodeModel >> relatedElements [
-	^ (self incoming , self outgoing) asSet asOrderedCollection
-]
-
 { #category : 'removing' }
 OPBPMNSemanticNodeModel >> remove: anElement [
 	(flows includes: anElement) ifTrue: [

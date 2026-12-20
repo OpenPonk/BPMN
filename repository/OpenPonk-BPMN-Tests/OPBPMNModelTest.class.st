@@ -199,6 +199,71 @@ OPBPMNModelTest >> testNodeAndEdgePredicatesAndEdgesAccessors [
 ]
 
 { #category : 'tests' }
+OPBPMNModelTest >> testRelatedElementsPreservesOrderAndDeduplicates [
+
+	| activityA activityB laneModel annotation1 annotation2 flow1 flow2 selfLoopFlow assoc1 assoc2 assoc3 flowAssoc1 flowAssoc2 expectedActivityRelated |
+	activityA := OPBPMNActivityModel new name: 'A'.
+	activityB := OPBPMNActivityModel new name: 'B'.
+	laneModel := OPBPMNLaneModel new name: 'Lane'.
+	annotation1 := OPBPMNAnnotationModel new text: 'N1'.
+	annotation2 := OPBPMNAnnotationModel new text: 'N2'.
+
+	flow1 := OPBPMNFlowModel from: activityB to: activityA.
+	flow2 := OPBPMNFlowModel from: activityA to: activityB.
+	selfLoopFlow := OPBPMNFlowModel from: activityA to: activityA.
+	{
+		flow1.
+		flow2.
+		selfLoopFlow } do: [ :eachFlow |
+			eachFlow source addFlow: eachFlow.
+			eachFlow target == eachFlow source ifFalse: [ eachFlow target addFlow: eachFlow ] ].
+
+	assoc1 := OPBPMNAssociationModel new
+		          source: annotation1;
+		          target: activityA;
+		          yourself.
+	assoc2 := OPBPMNAssociationModel new
+		          source: activityA;
+		          target: annotation2;
+		          yourself.
+	assoc3 := OPBPMNAssociationModel new
+		          source: annotation1;
+		          target: laneModel;
+		          yourself.
+	activityA
+		addAssociation: assoc1;
+		addAssociation: assoc2.
+	laneModel addAssociation: assoc3.
+
+	flowAssoc1 := OPBPMNAssociationModel new
+		              source: annotation1;
+		              target: flow1;
+		              yourself.
+	flowAssoc2 := OPBPMNAssociationModel new
+		              source: flow1;
+		              target: annotation2;
+		              yourself.
+	flow1
+		addAssociation: flowAssoc1;
+		addAssociation: flowAssoc2.
+
+	expectedActivityRelated := {
+		                           assoc1.
+		                           flow1.
+		                           selfLoopFlow.
+		                           assoc2.
+		                           flow2 }.
+	self assert: activityA relatedElements isSequenceable description: 'Semantic node relatedElements must be sequenceable'.
+	self assert: activityA relatedElements asArray equals: expectedActivityRelated.
+	self assert: laneModel relatedElements isSequenceable description: 'Lane relatedElements must be sequenceable'.
+	self assert: laneModel relatedElements asArray equals: { assoc3 }.
+	self assert: flow1 relatedElements isSequenceable description: 'Flow relatedElements must be sequenceable'.
+	self assert: flow1 relatedElements asArray equals: {
+			flowAssoc1.
+			flowAssoc2 }
+]
+
+{ #category : 'tests' }
 OPBPMNModelTest >> testSemanticNodeHasChecksAssociationsAndFlows [
 
 	| sourceTask targetTask annotationModel flowModel associationModel unrelatedTask |

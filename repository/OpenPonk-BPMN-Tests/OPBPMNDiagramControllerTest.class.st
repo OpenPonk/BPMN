@@ -106,3 +106,100 @@ OPBPMNDiagramControllerTest >> testInitializePalette [
 			createdController := palette selectedTool instVarNamed: #controller.
 			self assert: createdController class identicalTo: eachPair value ]
 ]
+
+{ #category : 'tests' }
+OPBPMNDiagramControllerTest >> testSortDiagramElementsTopologicallyOrdersPoolLanesInModelOrder [
+
+	| processModel project diagram projectController orderDiagramController poolModel salesLane warehouseLane poolShape salesLaneShape warehouseLaneShape nonLaneChild startEventShape taskShape allNodeModels initialPositions beforePrependReopenPositions |
+	processModel := OPBPMNExamples exampleOrderFulfillment.
+	project := OPProject named: 'OrderFulfillmentSortLanes'.
+	project addModel: processModel.
+	diagram := OPOpenPonkDiagram forModelElement: processModel.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	orderDiagramController := OPBPMNDiagramController new.
+	projectController addDiagramController: orderDiagramController.
+	orderDiagramController
+		canvasPresenter: OPHeadlessCanvasPresenter new;
+		diagramElement: diagram;
+		model: processModel.
+	orderDiagramController
+		showAllElements;
+		applyDefaultLayout.
+	projectController undoManager clear.
+
+	poolModel := (orderDiagramController controllers detect: [ :eachController |
+		              (eachController isKindOf: OPBPMNPoolController) and: [ eachController model name = 'Order Fulfillment' ] ]) model.
+	salesLane := poolModel laneNamed: 'Sales'.
+	warehouseLane := poolModel laneNamed: 'Warehouse'.
+	poolShape := (orderDiagramController controllerForModel: poolModel) diagramElement.
+	salesLaneShape := (orderDiagramController controllerForModel: salesLane) diagramElement.
+	warehouseLaneShape := (orderDiagramController controllerForModel: warehouseLane) diagramElement.
+	startEventShape := (orderDiagramController controllers detect: [ :eachController |
+		                    (eachController isKindOf: OPBPMNStartEventController) and: [ eachController model name = 'Order Placed' ] ])
+		                   diagramElement.
+	taskShape := (orderDiagramController controllers detect: [ :eachController |
+		              (eachController isKindOf: OPBPMNActivityController) and: [ eachController model name = 'Check Stock' ] ])
+		             diagramElement.
+	nonLaneChild := OPBPMNAnnotationShape new.
+
+	"1. Direct topological sort cases: empty/single, non-lane siblings, reversed pool lanes with extra non-lane element"
+	self assertEmpty: (orderDiagramController sortDiagramElementsTopologically: #(  )).
+	self assert: (orderDiagramController sortDiagramElementsTopologically: { poolShape }) equals: { poolShape }.
+	self
+		assert: (orderDiagramController sortDiagramElementsTopologically: {
+					 startEventShape.
+					 taskShape })
+		equals: {
+				startEventShape.
+				taskShape }.
+	self
+		assert: (orderDiagramController sortDiagramElementsTopologically: {
+					 nonLaneChild.
+					 warehouseLaneShape.
+					 salesLaneShape })
+		equals: {
+				salesLaneShape.
+				warehouseLaneShape.
+				nonLaneChild }.
+
+	"2. Reopening diagram when poolShape ownedElements has lanes reversed must not displace Warehouse contents"
+	allNodeModels := (orderDiagramController controllers select: [ :eachController |
+		                  eachController diagramElement isKindOf: OPBoundNode ]) collect: #model as: Array.
+	initialPositions := (allNodeModels collect: [ :eachModel |
+		                     eachModel
+		                     -> (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position copy ])
+		                    asDictionary.
+
+	orderDiagramController removeAllControllers.
+	diagram removeRender.
+	salesLaneShape owningElement: nil.
+	warehouseLaneShape owningElement: nil.
+	warehouseLaneShape owningElement: poolShape.
+	salesLaneShape owningElement: poolShape.
+	orderDiagramController showDiagramElement: diagram.
+
+	allNodeModels do: [ :eachModel |
+			self
+				assert: (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position
+				equals: (initialPositions at: eachModel) ].
+
+	"3. Prepending a lane leaves new lane at end of poolShape ownedElements; reopening must preserve all displaced positions"
+	(orderDiagramController controllerForModel: salesLane)
+		addAsTargetFor: OPBPMNLaneController new
+		onPosition: salesLaneShape roassalShape position - (0 @ 30).
+	beforePrependReopenPositions := (allNodeModels collect: [ :eachModel |
+		                                 eachModel
+		                                 ->
+		                                 (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position
+			                                 copy ]) asDictionary.
+
+	orderDiagramController removeAllControllers.
+	diagram removeRender.
+	orderDiagramController showDiagramElement: diagram.
+
+	allNodeModels do: [ :eachModel |
+			self
+				assert: (orderDiagramController controllerForModel: eachModel) diagramElement roassalShape position
+				equals: (beforePrependReopenPositions at: eachModel) ]
+]

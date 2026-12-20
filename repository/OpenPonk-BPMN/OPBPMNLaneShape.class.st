@@ -1,3 +1,6 @@
+"
+Visual shape for a horizontal swimlane partition inside a BPMN pool. Manages the rotated lane name label, bottom separator line and interactive resize handle, configured lane height, and vertical displacement of contained diagram elements when the enclosing pool relocates lanes.
+"
 Class {
 	#name : 'OPBPMNLaneShape',
 	#superclass : 'OPNode',
@@ -62,6 +65,24 @@ OPBPMNLaneShape >> attachedShapes [
 		leftBox.
 		rightBox.
 		laneSeparator }
+]
+
+{ #category : 'geometry' }
+OPBPMNLaneShape >> collectRenderedNodeElementsOf: aContainerElement into: aCollection [
+
+	aContainerElement ownedElements do: [ :eachOwnedElement |
+			(eachOwnedElement isNode and: [ eachOwnedElement isRendered ]) ifTrue: [
+					aCollection add: eachOwnedElement.
+					self collectRenderedNodeElementsOf: eachOwnedElement into: aCollection ] ]
+]
+
+{ #category : 'geometry' }
+OPBPMNLaneShape >> containedRenderedNodeElements [
+
+	| containedNodes |
+	containedNodes := OrderedCollection new.
+	self collectRenderedNodeElementsOf: self into: containedNodes.
+	^ containedNodes
 ]
 
 { #category : 'rendering' }
@@ -376,12 +397,13 @@ OPBPMNLaneShape >> showSeparatorResizeCursor [
 
 { #category : 'geometry' }
 OPBPMNLaneShape >> translateContainedElementsPositionsBy: aDeltaPoint [
-	"Translates direct positionable rendered elements contained in this lane by the given delta."
-	| positionableElements |
-	positionableElements := self innerNodeElements select: [ :eachChild |
-		eachChild isPositionableByUser and: [ eachChild isRendered ] ].
-	positionableElements do: [ :eachPositionable |
-		eachPositionable translateBy: aDeltaPoint ]
+	"Translates all rendered positionable node elements contained in this lane (including nested subprocess contents) and synchronizes their persisted bounds."
+
+	self containedRenderedNodeElements do: [ :eachNodeElement |
+			eachNodeElement isPositionableByUser ifTrue: [
+					eachNodeElement translateBy: aDeltaPoint.
+					eachNodeElement bounds ifNotNil: [ :currentBounds |
+						eachNodeElement bounds: (OPNodeBounds withPosition: eachNodeElement roassalShape position extent: currentBounds extent) ] ] ]
 ]
 
 { #category : 'updating' }

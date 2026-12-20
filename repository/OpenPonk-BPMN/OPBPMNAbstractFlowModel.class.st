@@ -82,7 +82,10 @@ OPBPMNAbstractFlowModel >> printType [
 { #category : 'accessing' }
 OPBPMNAbstractFlowModel >> relatedElements [
 
-	^ (self incoming , self outgoing) asSet asOrderedCollection
+	^ self incoming asOrderedCollection
+		  addAll: self outgoing;
+		  removeDuplicates;
+		  yourself
 ]
 
 { #category : 'removing' }
