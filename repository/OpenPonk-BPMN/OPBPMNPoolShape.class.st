@@ -525,7 +525,7 @@ OPBPMNPoolShape >> strokeColor: aColor [
 	| adaptedColor |
 	self isRendered ifFalse: [ ^ self ].
 	adaptedColor := self diagramTheme adaptStrokeColor: aColor.
-	roassalShape borderColor: adaptedColor.
+	self withBaseAppearanceUpdateDo: [ roassalShape borderColor: adaptedColor ].
 	nameAreaSeparator ifNotNil: [ :separator | separator color: adaptedColor ]
 ]
 
@@ -554,6 +554,23 @@ OPBPMNPoolShape >> updateNameArea [
 		separator from: topBox; to: bottomBox; signalUpdate ]
 ]
 
+{ #category : 'rendering' }
+OPBPMNPoolShape >> updateOwnRenderFromTheme [
+
+	| inkColor |
+	inkColor := self diagramTheme inkColor.
+	roassalShape borderColor: inkColor.
+	nameAreaSeparator ifNotNil: [ :separator |
+			separator
+				color: inkColor;
+				signalUpdate ].
+	nameLabel ifNotNil: [ :label |
+			label
+				color: self diagramTheme textColor;
+				signalUpdate ].
+	super updateOwnRenderFromTheme
+]
+
 { #category : 'roassal' }
 OPBPMNPoolShape >> updateRenderFromBounds [
 	"Updates visual render from bounds value object, adapting lane heights if bounds extent changed."
@@ -578,23 +595,4 @@ OPBPMNPoolShape >> updateRenderFromModel [
 	super updateRenderFromModel.
 	self isRendered ifTrue: [ self adjustExtentToLanes ].
 	roassalShape ifNotNil: [ :shape | shape signalUpdate ]
-]
-
-{ #category : 'rendering' }
-OPBPMNPoolShape >> updateRenderFromTheme [
-
-	| inkColor |
-	self isRendered ifFalse: [ ^ self ].
-	inkColor := self diagramTheme inkColor.
-	roassalShape borderColor: inkColor.
-	nameAreaSeparator ifNotNil: [ :separator |
-			separator
-				color: inkColor;
-				signalUpdate ].
-	nameLabel ifNotNil: [ :label |
-			label
-				color: self diagramTheme textColor;
-				signalUpdate ].
-	super updateRenderFromTheme.
-	roassalShape signalUpdate
 ]

@@ -225,6 +225,109 @@ OPBPMNShapeThemeTest >> testLightThemeExportFromDarkCanvasExportsLightShapesAndR
 ]
 
 { #category : 'tests' }
+OPBPMNShapeThemeTest >> testLiveThemeSwitchPreservesSelectionAndModelBorderUpdatesSurviveHighlight [
+
+	| lightTheme darkTheme activityModel startModel poolModel flowModel activityShape startShape poolShape flowShape activityBorder startBorder activitySelectable poolSelectable flowSelectable |
+	lightTheme := OPDiagramTheme light.
+	darkTheme := OPDiagramTheme dark.
+	activityModel := OPBPMNActivityModel new name: 'Task'.
+	startModel := OPBPMNStartEventModel new name: 'Start'.
+	poolModel := OPBPMNPoolModel new name: 'Pool'.
+	flowModel := OPBPMNFlowModel from: startModel to: activityModel.
+	activityShape := nil.
+	poolShape := nil.
+	flowShape := nil.
+	activitySelectable := nil.
+	poolSelectable := nil.
+	flowSelectable := nil.
+
+	OPDiagramTheme use: lightTheme during: [
+			activityShape := (OPBPMNActivityShape forModelElement: activityModel)
+				                 renderIn: canvas;
+				                 yourself.
+			startShape := (OPBPMNStartEventShape forModelElement: startModel)
+				              renderIn: canvas;
+				              yourself.
+			poolShape := (OPBPMNPoolShape forModelElement: poolModel)
+				             renderIn: canvas;
+				             yourself.
+			flowShape := (OPBPMNFlowShape forModelElement: flowModel)
+				             source: startShape;
+				             target: activityShape;
+				             renderIn: canvas;
+				             yourself.
+
+			activityBorder := activityShape instVarNamed: #border.
+			startBorder := startShape instVarNamed: #border.
+			self assert: activityShape roassalShape border identicalTo: activityBorder.
+			self assert: startShape roassalShape border identicalTo: startBorder.
+
+			"Highlight stroke on Activity and StartEvent, then toggle model-driven border width & dash"
+			(OPRSAppearanceState forShape: activityShape roassalShape)
+				setStrokeOfLayerKey: #validation
+				priority: 100
+				color: lightTheme errorColor
+				width: nil.
+			(OPRSAppearanceState forShape: startShape roassalShape)
+				setStrokeOfLayerKey: #validation
+				priority: 100
+				color: lightTheme errorColor
+				width: nil.
+			self assert: activityShape roassalShape border identicalTo: activityBorder.
+			self assert: startShape roassalShape border identicalTo: startBorder.
+
+			activityModel isCallActivity: true.
+			activityShape updateRenderFromModel.
+			self assert: activityShape roassalShape borderColor equals: lightTheme errorColor.
+			self assert: activityShape roassalShape border width equals: 5.
+
+			startModel isNonInterrupting: true.
+			startShape updateRenderFromModel.
+			self assert: startShape roassalShape borderColor equals: lightTheme errorColor.
+			self assert: startShape roassalShape border dashArray equals: #( 11 10 ).
+
+			(OPRSAppearanceState forShape: activityShape roassalShape) removeLayerKey: #validation.
+			(OPRSAppearanceState forShape: startShape roassalShape) removeLayerKey: #validation.
+			self assert: activityShape roassalShape borderColor equals: lightTheme inkColor.
+			self assert: activityShape roassalShape border width equals: 5.
+			self assert: startShape roassalShape borderColor equals: lightTheme inkColor.
+			self assert: startShape roassalShape border dashArray equals: #( 11 10 ).
+
+			"Select shapes in light theme and switch live to dark theme"
+			activitySelectable := activityShape roassalShape propertyAt: OPRSSelectable.
+			poolSelectable := poolShape roassalShape propertyAt: OPRSSelectable.
+			flowSelectable := flowShape roassalShape propertyAt: OPRSSelectable.
+			activitySelectable announceHighlight: activityShape roassalShape source: canvas.
+			poolSelectable announceHighlight: poolShape roassalShape source: canvas.
+			flowSelectable announceHighlight: flowShape roassalShape source: canvas ].
+
+	OPDiagramTheme use: darkTheme during: [
+			activityShape updateRenderFromTheme.
+			poolShape updateRenderFromTheme.
+			flowShape updateRenderFromTheme.
+
+			self assert: activityShape roassalShape borderColor equals: darkTheme selectionColor.
+			self assert: poolShape roassalShape borderColor equals: darkTheme selectionColor.
+			self assert: flowShape roassalShape color equals: darkTheme selectionColor.
+
+			"strokeColor: updates base without wiping active selection"
+			activityShape strokeColor: Color purple.
+			poolShape strokeColor: Color purple.
+			flowShape strokeColor: Color purple.
+			self assert: activityShape roassalShape borderColor equals: darkTheme selectionColor.
+			self assert: poolShape roassalShape borderColor equals: darkTheme selectionColor.
+			self assert: flowShape roassalShape color equals: darkTheme selectionColor.
+
+			activitySelectable announceUnHightlight: activityShape roassalShape source: canvas.
+			poolSelectable announceUnHightlight: poolShape roassalShape source: canvas.
+			flowSelectable announceUnHightlight: flowShape roassalShape source: canvas.
+
+			self assert: activityShape roassalShape borderColor equals: (darkTheme adaptStrokeColor: Color purple).
+			self assert: poolShape roassalShape borderColor equals: (darkTheme adaptStrokeColor: Color purple).
+			self assert: flowShape roassalShape color equals: (darkTheme adaptStrokeColor: Color purple) ]
+]
+
+{ #category : 'tests' }
 OPBPMNShapeThemeTest >> testNodeShapesAdaptFillBorderLabelsAndInnerIconsAcrossThemes [
 
 	| activity collapsedSubProcess subProcess gateway startEvent intermediateEvent endEvent boundaryEvent dataObject |

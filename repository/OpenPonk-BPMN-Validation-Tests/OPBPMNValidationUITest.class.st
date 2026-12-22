@@ -155,3 +155,37 @@ OPBPMNValidationUITest >> testValidationMenuGroupProperties [
 	self assert: menuGroup order equals: 20.
 	self deny: menuGroup icon identicalTo: nil
 ]
+
+{ #category : 'tests' }
+OPBPMNValidationUITest >> testValidationSessionComposesUnderSimulationHighlightAndRestoresCleanly [
+
+	| startEvent startShape validationSession simulationHighlighter theme |
+	startEvent := OPBPMNStartEventModel new name: 'Loose Start'.
+	model add: startEvent.
+	diagramController showAllElements.
+	theme := diagramController diagramElement diagramTheme.
+	startShape := (diagramController controllerForModel: startEvent) roassalShape.
+
+	validationSession := OPValidationSession diagramController: diagramController validator: OPBPMNModelValidator new.
+	[
+		validationSession
+			start;
+			run.
+		self assert: startShape borderColor equals: theme errorColor.
+
+		simulationHighlighter := OPDiagramHighlighter
+			                         on: diagramController
+			                         layer: #simulationState
+			                         priority: OPDiagramHighlighter simulationStatePriority.
+		simulationHighlighter highlightStrokeOfModel: startEvent color: theme successColor width: 3.
+		self assert: startShape borderColor equals: theme successColor.
+		self assert: startShape border width equals: 3.
+
+		validationSession clearHighlights.
+		self assert: startShape borderColor equals: theme successColor.
+		self assert: startShape border width equals: 3.
+
+		simulationHighlighter clearAll.
+		self assert: startShape borderColor equals: theme inkColor.
+		self assert: startShape border width equals: 1 ] ensure: [ validationSession close ]
+]

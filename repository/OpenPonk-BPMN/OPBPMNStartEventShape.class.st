@@ -59,6 +59,6 @@ OPBPMNStartEventShape >> updateBorderColorFromTheme [
 { #category : 'rendering' }
 OPBPMNStartEventShape >> updateRenderFromModel [
 
-	self createBorder.
+	self withBaseAppearanceUpdateDo: [ self createBorder ].
 	super updateRenderFromModel
 ]

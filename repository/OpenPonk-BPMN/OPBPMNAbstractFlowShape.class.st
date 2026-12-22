@@ -45,8 +45,9 @@ OPBPMNAbstractFlowShape >> renderBasicShape [
 OPBPMNAbstractFlowShape >> strokeColor: aColor [
 
 	self isRendered ifFalse: [ ^ self ].
-	self roassalShape color: (self diagramTheme adaptStrokeColor: aColor).
-	self updateMarkersFromTheme
+	self withBaseAppearanceUpdateDo: [
+			self roassalShape color: (self diagramTheme adaptStrokeColor: aColor).
+			self updateMarkersFromTheme ]
 ]
 
 { #category : 'rendering' }
@@ -57,11 +58,9 @@ OPBPMNAbstractFlowShape >> updateMarkersFromTheme [
 ]
 
 { #category : 'rendering' }
-OPBPMNAbstractFlowShape >> updateRenderFromTheme [
+OPBPMNAbstractFlowShape >> updateOwnRenderFromTheme [
 
-	self isRendered ifFalse: [ ^ self ].
 	roassalShape color: self diagramTheme inkColor.
 	self updateMarkersFromTheme.
-	super updateRenderFromTheme.
-	roassalShape signalUpdate
+	super updateOwnRenderFromTheme
 ]

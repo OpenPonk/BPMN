@@ -131,7 +131,8 @@ OPBPMNActivityShape >> updateLabelColorFromTheme [
 
 { #category : 'rendering' }
 OPBPMNActivityShape >> updateRenderFromModel [
-	self createBorder.
+
+	self withBaseAppearanceUpdateDo: [ self createBorder ].
 	super updateRenderFromModel
 ]
 

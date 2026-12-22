@@ -81,7 +81,7 @@ OPBPMNDataObjectShape >> strokeColor: aColor [
 
 	borderColor := aColor.
 	self isRendered ifFalse: [ ^ self ].
-	roassalShape borderColor: self renderedBorderColor.
+	self withBaseAppearanceUpdateDo: [ roassalShape borderColor: self renderedBorderColor ].
 	self updateIcon
 ]
 

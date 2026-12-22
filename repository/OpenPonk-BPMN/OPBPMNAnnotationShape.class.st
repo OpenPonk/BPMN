@@ -134,23 +134,21 @@ OPBPMNAnnotationShape >> updateBorder [
 ]
 
 { #category : 'rendering' }
-OPBPMNAnnotationShape >> updateRenderFromModel [
-	labeled text: (self modelElement text ifNil: [ '' ]).
-	self accomodateText.
-	super updateRenderFromModel.
-	roassalShape signalUpdate
-]
+OPBPMNAnnotationShape >> updateOwnRenderFromTheme [
 
-{ #category : 'rendering' }
-OPBPMNAnnotationShape >> updateRenderFromTheme [
-
-	self isRendered ifFalse: [ ^ self ].
 	borderLine ifNotNil: [
 			borderLine
 				color: self diagramTheme inkColor;
 				signalUpdate ].
 	labeled ifNotNil: [ labeled color: self diagramTheme textColor ].
-	super updateRenderFromTheme.
+	super updateOwnRenderFromTheme
+]
+
+{ #category : 'rendering' }
+OPBPMNAnnotationShape >> updateRenderFromModel [
+	labeled text: (self modelElement text ifNil: [ '' ]).
+	self accomodateText.
+	super updateRenderFromModel.
 	roassalShape signalUpdate
 ]
 

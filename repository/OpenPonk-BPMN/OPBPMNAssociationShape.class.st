@@ -60,23 +60,21 @@ OPBPMNAssociationShape >> tailMarker [
 ]
 
 { #category : 'rendering' }
+OPBPMNAssociationShape >> updateOwnRenderFromTheme [
+
+	roassalShape color: self diagramTheme inkColor.
+	roassalShape
+		markerStart: (self colorMarker: self tailMarker);
+		markerEnd: (self colorMarker: self headMarker).
+	super updateOwnRenderFromTheme
+]
+
+{ #category : 'rendering' }
 OPBPMNAssociationShape >> updateRenderFromModel [
 
 	roassalShape
 		markerStart: (self colorMarker: self tailMarker);
 		markerEnd: (self colorMarker: self headMarker).
 	super updateRenderFromModel.
-	roassalShape signalUpdate
-]
-
-{ #category : 'rendering' }
-OPBPMNAssociationShape >> updateRenderFromTheme [
-
-	self isRendered ifFalse: [ ^ self ].
-	roassalShape color: self diagramTheme inkColor.
-	roassalShape
-		markerStart: (self colorMarker: self tailMarker);
-		markerEnd: (self colorMarker: self headMarker).
-	super updateRenderFromTheme.
 	roassalShape signalUpdate
 ]

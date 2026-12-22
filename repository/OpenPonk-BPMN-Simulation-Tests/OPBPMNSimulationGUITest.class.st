@@ -258,6 +258,50 @@ OPBPMNSimulationGUITest >> testSimulationCommandActivationAndExecution [
 ]
 
 { #category : 'tests' }
+OPBPMNSimulationGUITest >> testSimulationLayersCleanlyAboveValidationHighlightsInBothCloseOrders [
+
+	| startShape validationHighlighter theme |
+	diagramController showAllElements.
+	startShape := (diagramController controllerForModel: startEvent) roassalShape.
+	theme := diagramController diagramElement diagramTheme.
+
+	validationHighlighter := OPDiagramHighlighter
+		                         on: diagramController
+		                         layer: #validationSeverity
+		                         priority: OPDiagramHighlighter validationSeverityPriority.
+	validationHighlighter highlightStrokeOfModel: startEvent color: theme errorColor.
+	self assert: startShape borderColor equals: theme errorColor.
+
+	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
+	self assert: startShape borderColor equals: theme successColor.
+	self assert: startShape border width equals: 3.
+
+	"Order 1: Clear validation while simulation is open -> simulation stays green width 3, then closing simulation restores ink"
+	validationHighlighter clearAll.
+	self assert: startShape borderColor equals: theme successColor.
+	self assert: startShape border width equals: 3.
+
+	simulationGui close.
+	simulationGui := nil.
+	self assert: startShape borderColor equals: theme inkColor.
+	self assert: startShape border width equals: 1.
+
+	"Order 2: Close simulation while validation is open -> reveals validation error color width 1, then clearing validation restores ink"
+	validationHighlighter highlightStrokeOfModel: startEvent color: theme errorColor.
+	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
+	self assert: startShape borderColor equals: theme successColor.
+
+	simulationGui close.
+	simulationGui := nil.
+	self assert: startShape borderColor equals: theme errorColor.
+	self assert: startShape border width equals: 1.
+
+	validationHighlighter clearAll.
+	self assert: startShape borderColor equals: theme inkColor.
+	self assert: startShape border width equals: 1
+]
+
+{ #category : 'tests' }
 OPBPMNSimulationGUITest >> testUpdateSimulationVisualsHighlightsByTokenCountAndPreservesCustomStrokeColors [
 
 	| poolController startController activityController flowController firstFlow theme |

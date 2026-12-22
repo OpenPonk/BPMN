@@ -414,6 +414,27 @@ OPBPMNLaneShape >> updateAdjacentSeparatorHandles [
 	roassalShape ifNotNil: [ :shape | shape signalUpdate ]
 ]
 
+{ #category : 'rendering' }
+OPBPMNLaneShape >> updateOwnRenderFromTheme [
+
+	nameLabel ifNotNil: [ :label |
+			label
+				color: self diagramTheme textColor;
+				signalUpdate ].
+	laneSeparator ifNotNil: [ :separator |
+			separator
+				color: (self isLastLaneInPool
+						 ifTrue: [ Color transparent ]
+						 ifFalse: [ self diagramTheme inkColor ]);
+				signalUpdate ].
+	separatorHandle ifNotNil: [ :handle |
+			handle
+				color: self diagramTheme handleFillColor;
+				borderColor: self diagramTheme handleBorderColor;
+				signalUpdate ].
+	super updateOwnRenderFromTheme
+]
+
 { #category : 'updating' }
 OPBPMNLaneShape >> updatePosition [
 
@@ -445,29 +466,6 @@ OPBPMNLaneShape >> updateRenderFromModel [
 		aLabel text: (self modelElement ifNotNil: [ :aModelElement | aModelElement name ifNil: [ '' ] ] ifNil: [ '' ]) ].
 	super updateRenderFromModel.
 	self updatePosition.
-	roassalShape signalUpdate
-]
-
-{ #category : 'rendering' }
-OPBPMNLaneShape >> updateRenderFromTheme [
-
-	self isRendered ifFalse: [ ^ self ].
-	nameLabel ifNotNil: [ :label |
-			label
-				color: self diagramTheme textColor;
-				signalUpdate ].
-	laneSeparator ifNotNil: [ :separator |
-			separator
-				color: (self isLastLaneInPool
-						 ifTrue: [ Color transparent ]
-						 ifFalse: [ self diagramTheme inkColor ]);
-				signalUpdate ].
-	separatorHandle ifNotNil: [ :handle |
-			handle
-				color: self diagramTheme handleFillColor;
-				borderColor: self diagramTheme handleBorderColor;
-				signalUpdate ].
-	super updateRenderFromTheme.
 	roassalShape signalUpdate
 ]
 

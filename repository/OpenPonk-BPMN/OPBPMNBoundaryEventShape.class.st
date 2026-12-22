@@ -192,7 +192,7 @@ OPBPMNBoundaryEventShape >> updateBorderColorFromTheme [
 { #category : 'rendering' }
 OPBPMNBoundaryEventShape >> updateRenderFromModel [
 
-	self createBorder.
+	self withBaseAppearanceUpdateDo: [ self createBorder ].
 	self subscribeToHostShape.
 	self attachToHostShape.
 	self repositionSiblingBoundaryShapes.

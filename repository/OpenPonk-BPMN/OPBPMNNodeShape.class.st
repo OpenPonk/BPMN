@@ -126,7 +126,7 @@ OPBPMNNodeShape >> selectableInteraction [
 OPBPMNNodeShape >> strokeColor: aColor [
 
 	borderColor := aColor.
-	self isRendered ifTrue: [ self updateBorderColorFromTheme ]
+	self isRendered ifTrue: [ self withBaseAppearanceUpdateDo: [ self updateBorderColorFromTheme ] ]
 ]
 
 { #category : 'rendering' }
@@ -170,6 +170,16 @@ OPBPMNNodeShape >> updateLabelColorFromTheme [
 ]
 
 { #category : 'rendering' }
+OPBPMNNodeShape >> updateOwnRenderFromTheme [
+
+	roassalShape color: self renderedFillColor.
+	self updateBorderColorFromTheme.
+	self updateLabelColorFromTheme.
+	self updateIcon.
+	super updateOwnRenderFromTheme
+]
+
+{ #category : 'rendering' }
 OPBPMNNodeShape >> updateRenderFromModel [
 	self updateLabel.
 	self updateIcon.
@@ -183,16 +193,4 @@ OPBPMNNodeShape >> updateRenderFromSelf [
 	self isRendered ifFalse: [ ^ self ].
 	roassalShape color: self renderedFillColor.
 	super updateRenderFromSelf
-]
-
-{ #category : 'rendering' }
-OPBPMNNodeShape >> updateRenderFromTheme [
-
-	self isRendered ifFalse: [ ^ self ].
-	roassalShape color: self renderedFillColor.
-	self updateBorderColorFromTheme.
-	self updateLabelColorFromTheme.
-	self updateIcon.
-	super updateRenderFromTheme.
-	roassalShape signalUpdate
 ]
