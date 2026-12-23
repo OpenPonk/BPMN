@@ -22,6 +22,13 @@ OPBPMNChangeLaneHeightsCommand class >> firstLaneShape: aFirstLaneShape secondLa
 		delta: aNumber
 ]
 
+{ #category : 'testing' }
+OPBPMNChangeLaneHeightsCommand >> affectsModel [
+	"Lane height adjustments only alter diagram layout geometry, not the domain model."
+
+	^ false
+]
+
 { #category : 'accessing' }
 OPBPMNChangeLaneHeightsCommand >> defaultDescription [
 	^ 'Move Lane Separator'

@@ -234,6 +234,97 @@ OPBPMNSimulationGUITest >> testHighlightColorsAdaptToLightAndDarkThemesAndRefres
 ]
 
 { #category : 'tests' }
+OPBPMNSimulationGUITest >> testNestedGatewayRemovalTypeChangeAndLaneResizeReactivity [
+
+	| undoManager gateway branchTaskA branchTaskB flowToGateway flowBranchA flowBranchB gatewayViewModel reloadCount |
+	gateway := OPBPMNGatewayModel new
+		           name: 'Decision';
+		           type: OPBPMNNodeType Exclusive;
+		           yourself.
+	branchTaskA := OPBPMNActivityModel new name: 'Option A'.
+	branchTaskB := OPBPMNActivityModel new name: 'Option B'.
+	flowToGateway := OPBPMNFlowModel from: activity to: gateway.
+	flowBranchA := (OPBPMNFlowModel from: gateway to: branchTaskA)
+		               name: 'Path A';
+		               type: #Default;
+		               yourself.
+	flowBranchB := (OPBPMNFlowModel from: gateway to: branchTaskB)
+		               name: 'Path B';
+		               yourself.
+	{
+		flowToGateway.
+		flowBranchA.
+		flowBranchB } do: [ :eachFlow |
+			eachFlow source addFlow: eachFlow.
+			eachFlow target addFlow: eachFlow.
+			rootModel add: eachFlow ].
+	poolModel
+		add: gateway;
+		add: branchTaskA;
+		add: branchTaskB.
+	diagramController showAllElements.
+	undoManager := diagramController undoManager.
+	gatewayViewModel := diagramController projectController viewModelRegistry viewModelFor: gateway.
+
+	simulationGui := OPBPMNSimulationGUI diagramController: diagramController.
+	simulationGui showConfiguration.
+	self assert: simulationGui configurationPresenter gatewayEntries size equals: 1.
+
+	reloadCount := 0.
+	simulationGui session onReloaded: [
+			reloadCount := reloadCount + 1.
+			simulationGui handleReloaded ].
+
+	"Lane height resize does not affect domain model and must not reload simulation"
+	undoManager record: OPBPMNChangeLaneHeightsCommand new.
+	self assert: reloadCount equals: 0.
+
+	"Nested gateway removal inside pool coalesces into one post-transaction reload with zero ghost gateway"
+	undoManager
+		inTransactionLabeled: 'Remove Gateway'
+		do: [ undoManager execute: (OPRemoveModelElementCommand model: gateway diagramController: diagramController) ].
+	self assert: reloadCount equals: 1.
+	self
+		deny: (simulationGui diagramSimulator elements anySatisfy: [ :each | each model == gateway ])
+		description: 'Reloaded BPMN simulator must not retain deleted nested gateway'.
+	self assertEmpty: simulationGui configurationPresenter gatewayEntries.
+
+	"Undo restores gateway and configuration entry in one reload"
+	undoManager undo.
+	self assert: reloadCount equals: 2.
+	self assert: simulationGui configurationPresenter gatewayEntries size equals: 1.
+
+	"Changing gateway type from Exclusive to Parallel rebuilds simulator subclass and updates configuration sidebar"
+	undoManager execute: (OPPropertyChangeCommand
+			 viewModel: gatewayViewModel
+			 selector: #type
+			 oldValue: OPBPMNNodeType Exclusive
+			 newValue: OPBPMNNodeType Parallel).
+	self assert: reloadCount equals: 3.
+	self assert: (simulationGui diagramSimulator simulatorOf: gateway) class identicalTo: OPBPMNParallelGatewaySimulator.
+	self assertEmpty: simulationGui configurationPresenter gatewayEntries.
+
+	undoManager undo.
+	self assert: reloadCount equals: 4.
+	self assert: (simulationGui diagramSimulator simulatorOf: gateway) class identicalTo: OPBPMNExclusiveGatewaySimulator.
+	self assert: simulationGui configurationPresenter gatewayEntries size equals: 1.
+
+	"Stepped session marks stale on nested gateway removal and recovers cleanly via Reset"
+	simulationGui session step.
+	undoManager
+		inTransactionLabeled: 'Remove Gateway After Step'
+		do: [ undoManager execute: (OPRemoveModelElementCommand model: gateway diagramController: diagramController) ].
+	self assert: simulationGui session isStale description: 'Removing gateway after stepping must mark BPMN session stale'.
+	self assert: simulationGui controlsPresenter isStale description: 'Controls presenter must show stale banner'.
+
+	simulationGui session reset.
+	self deny: simulationGui session isStale description: 'Resetting stale BPMN session must reload cleanly'.
+	self
+		deny: (simulationGui diagramSimulator elements anySatisfy: [ :each | each model == gateway ])
+		description: 'Reloaded BPMN simulator after Reset must not retain deleted gateway'
+]
+
+{ #category : 'tests' }
 OPBPMNSimulationGUITest >> testSimulationCommandActivationAndExecution [
 
 	| activation toolContext command |

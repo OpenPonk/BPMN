@@ -54,6 +54,14 @@ OPBPMNModelMenuTest >> testChangeLaneHeightsCommandDefaultDescription [
 ]
 
 { #category : 'tests' }
+OPBPMNModelMenuTest >> testChangeLaneHeightsCommandDoesNotAffectModel [
+
+	| command |
+	command := OPBPMNChangeLaneHeightsCommand new.
+	self deny: command affectsModel description: 'Changing lane heights only affects visual layout, not the domain model'
+]
+
+{ #category : 'tests' }
 OPBPMNModelMenuTest >> testExportPackagePassesModelOrControllerToExportDialogWithFallbackName [
 
 	| capturedBlock capturedFileName capturedExtensions capturedFilterName capturedTitle bpmnModel project projectController diagramController controllerModel emptyModel |
