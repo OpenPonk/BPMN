@@ -25,6 +25,7 @@ Place **Boundary Event** directly on the border of an **Activity** or **SubProce
 - **Process simulation:**
   - Click **Model → Simulation** to open the simulation window.
   - Use **Play** / **Pause**, **Step**, **Reset**, **Configure**, **Step delay**, and **Animate steps** to watch tokens move through your process.
+  - Editing the model reloads the simulation automatically before stepping; editing after stepping pauses playback and shows a **Reload** banner until you click **Reload** or **Reset**.
 - **BPMN XML export:**
   - Click **Model → Export as XML...** to save the BPMN model to an XML file.
 
