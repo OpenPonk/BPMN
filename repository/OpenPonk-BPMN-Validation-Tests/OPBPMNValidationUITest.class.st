@@ -157,6 +157,93 @@ OPBPMNValidationUITest >> testValidationMenuGroupProperties [
 ]
 
 { #category : 'tests' }
+OPBPMNValidationUITest >> testValidationReactsToDeleteUndoHideShowLayoutAndRootDiagnostics [
+
+	| startEvent activity editorDouble command gui undoManager scheduledAction activityMessage rootMessage startShape theme initialBounds movedBounds activityElement |
+	startEvent := OPBPMNStartEventModel new name: 'Loose Start'.
+	activity := OPBPMNActivityModel new name: 'Loose Task'.
+	model
+		add: startEvent;
+		add: activity.
+	diagramController showAllElements.
+	theme := diagramController diagramElement diagramTheme.
+
+	editorDouble := Mock new.
+	editorDouble stub diagramController willReturn: diagramController.
+	command := OPBPMNValidateModelCommand new.
+	command prepareFullExecutionInContext: editorDouble.
+	gui := command execute.
+
+	scheduledAction := nil.
+	gui session autoRefreshScheduler: [ :delayMilliseconds :actionBlock |
+			scheduledAction := actionBlock.
+			nil ].
+
+	rootMessage := gui resultsTable items detect: [ :eachMessage | eachMessage objectReference == model ].
+	activityMessage := gui resultsTable items detect: [ :eachMessage | eachMessage objectReference == activity ].
+	self assert: (gui objectDisplayNameFor: rootMessage) equals: model asString.
+	self assert: (gui objectDisplayNameFor: activityMessage) equals: activity asString.
+
+	undoManager := diagramController undoManager.
+
+	"Hide and show activity updates (off-diagram) without marking stale or mislabeling root model"
+	undoManager
+		inTransactionLabeled: 'Hide activity'
+		do: [ undoManager execute: (OPHideDiagramElementCommand model: activity diagramController: diagramController) ].
+	self assert: (gui objectDisplayNameFor: activityMessage) equals: activity asString , ' (off-diagram)'.
+	self assert: (gui objectDisplayNameFor: rootMessage) equals: model asString.
+	self deny: gui session isStale description: 'Hiding an element must not mark BPMN validation stale'.
+
+	undoManager undo.
+	self assert: (gui objectDisplayNameFor: activityMessage) equals: activity asString.
+
+	"Hidden-before-run startEvent receives highlight automatically when later shown"
+	undoManager
+		inTransactionLabeled: 'Hide start before rerun'
+		do: [ undoManager execute: (OPHideDiagramElementCommand model: startEvent diagramController: diagramController) ].
+	gui rerunButton click.
+	undoManager undo.
+	startShape := (diagramController controllerForModel: startEvent) roassalShape.
+	self assert: startShape borderColor equals: theme errorColor.
+
+	"Layout move does not mark stale or schedule refresh"
+	scheduledAction := nil.
+	activityElement := (diagramController controllerForModel: activity) diagramElement.
+	initialBounds := activityElement bounds.
+	movedBounds := OPNodeBounds withPosition: initialBounds position + (50 @ 20) extent: initialBounds extent.
+	undoManager
+		inTransactionLabeled: 'Move activity'
+		do: [ undoManager execute: (OPChangeBoundsCommand element: activityElement oldBounds: initialBounds newBounds: movedBounds) ].
+	self deny: gui session isStale description: 'Layout bounds change must not mark BPMN validation stale'.
+	self assert: scheduledAction isNil description: 'Layout bounds change must not schedule auto-refresh'.
+
+	"Deleting startEvent prunes its ghost rows immediately while keeping root model diagnostic; Undo + auto-refresh restores both"
+	undoManager
+		inTransactionLabeled: 'Delete start'
+		do: [ undoManager execute: (OPRemoveModelElementCommand model: startEvent projectController: projectController) ].
+	self
+		deny: (gui resultsTable items anySatisfy: [ :eachMessage | eachMessage objectReference == startEvent ])
+		description: 'Deleted BPMN StartEvent must be pruned immediately from validation table'.
+	self
+		assert: (gui resultsTable items anySatisfy: [ :eachMessage | eachMessage objectReference == model ])
+		description: 'Root OPBPMNModel diagnostic must not be pruned when a child node is deleted'.
+
+	self deny: scheduledAction identicalTo: nil.
+	scheduledAction value.
+	self deny: gui session isStale description: 'Scheduled auto-refresh must complete cleanly'.
+
+	scheduledAction := nil.
+	undoManager undo.
+	self deny: scheduledAction identicalTo: nil.
+	scheduledAction value.
+	self
+		assert: (gui resultsTable items anySatisfy: [ :eachMessage | eachMessage objectReference == startEvent ])
+		description: 'Undoing deletion must restore StartEvent diagnostics via auto-refresh'.
+	startShape := (diagramController controllerForModel: startEvent) roassalShape.
+	self assert: startShape borderColor equals: theme errorColor
+]
+
+{ #category : 'tests' }
 OPBPMNValidationUITest >> testValidationSessionComposesUnderSimulationHighlightAndRestoresCleanly [
 
 	| startEvent startShape validationSession simulationHighlighter theme |
