@@ -570,3 +570,41 @@ OPBPMNShapeThemeTest >> testUnrenderedThemeGuardsAndCustomStrokeUpdates [
 			self assert: activity roassalShape borderColor equals: (OPDiagramTheme dark adaptStrokeColor: Color red).
 			self assert: dataObject roassalShape borderColor equals: (OPDiagramTheme dark adaptStrokeColor: Color blue) ]
 ]
+
+{ #category : 'tests' }
+OPBPMNShapeThemeTest >> testUpdateRenderFromSelfPreservesActiveFillHighlight [
+
+	| project bpmnModel activity diagram projectController diagramController activityElement activityShape highlighter |
+	bpmnModel := OPBPMNModel new
+		             name: 'Fill Highlight Process';
+		             yourself.
+	activity := OPBPMNActivityModel new
+		            name: 'Task';
+		            yourself.
+	bpmnModel add: activity.
+	project := OPProject named: 'BPMN Fill Highlight Test'.
+	project addModel: bpmnModel.
+	diagram := OPOpenPonkDiagram forModelElement: bpmnModel.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPBPMNDiagramController new.
+	projectController addDiagramController: diagramController.
+	diagramController
+		canvasPresenter: OPHeadlessCanvasPresenter new;
+		diagramElement: diagram;
+		model: bpmnModel.
+	diagramController showAllElements.
+
+	activityElement := (diagramController controllerForModel: activity) diagramElement.
+	activityShape := activityElement roassalShape.
+	highlighter := OPDiagramHighlighter on: diagramController layer: #testFill priority: OPDiagramHighlighter defaultPriority.
+	[
+		highlighter highlightFillOfModel: activity color: Color yellow.
+		self assert: activityShape color equals: Color yellow.
+
+		activityElement updateRenderFromSelf.
+		self assert: activityShape color equals: Color yellow.
+
+		highlighter clearAll.
+		self assert: activityShape color equals: activityElement renderedFillColor ] ensure: [ highlighter clearAll ]
+]

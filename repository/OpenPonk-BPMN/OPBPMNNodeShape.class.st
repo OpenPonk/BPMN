@@ -191,6 +191,6 @@ OPBPMNNodeShape >> updateRenderFromModel [
 OPBPMNNodeShape >> updateRenderFromSelf [
 
 	self isRendered ifFalse: [ ^ self ].
-	roassalShape color: self renderedFillColor.
+	self withBaseAppearanceUpdateDo: [ roassalShape color: self renderedFillColor ].
 	super updateRenderFromSelf
 ]
