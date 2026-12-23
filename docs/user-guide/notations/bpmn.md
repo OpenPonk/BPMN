@@ -21,6 +21,7 @@ Place **Boundary Event** directly on the border of an **Activity** or **SubProce
 - **Process Flow layout:** Click **Diagram → Layout → Process Flow** to arrange pools, lanes, and flows from left to right. General layouts are also available under **Diagram → Layout** (see [Working with Diagrams](../working-with-diagrams.md)).
 - **Model validation:**
   - Click **Model → Validations → Validate model** to run **36** BPMN validation rules. Results appear in the validation panel and highlight offending elements on the diagram.
+  - The validation panel enables **Auto-refresh** by default to update results automatically as you edit, undo, or redo (pausing automatically with a status banner and manual **Re-run** if validation becomes slow on very large models), and appends `(off-diagram)` to issues on elements currently hidden from the diagram.
   - Click **Model → Validations → Remove highlights** to clear validation highlights.
 - **Process simulation:**
   - Click **Model → Simulation** to open the simulation window.
