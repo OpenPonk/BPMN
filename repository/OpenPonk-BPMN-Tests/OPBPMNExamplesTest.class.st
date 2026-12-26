@@ -118,7 +118,7 @@ OPBPMNExamplesTest >> testOpenExampleRendersControllersForAllElements [
 			activeDiagramController
 				controllerForModel: eachDomainElement
 				ifFound: [ :elementController |
-						(elementController diagramElement isNil or: [ elementController diagramElement isRendered not ]) ifTrue: [
+						(elementController diagramElement exists not or: [ elementController diagramElement isRendered not ]) ifTrue: [
 							unrenderedControllers add: eachDomainElement ] ]
 				ifNone: [ missingControllers add: eachDomainElement ] ].
 	self assertEmpty: missingControllers.
