@@ -164,6 +164,7 @@ OPBPMNXMLWriterVisitor >> visitDiagramBoundsFor: aDiagramElement [
 { #category : 'visiting' }
 OPBPMNXMLWriterVisitor >> visitDiagramElement: anElement [
 
+	anElement isDiagramOnly ifTrue: [ ^ self ].
 	(anElement isKindOf: OPBPMNEdgeController) ifTrue: [ ^ self visitDiagramFlow: anElement ].
 	(anElement isKindOf: OPBPMNPoolController) ifTrue: [ ^ self visitDiagramParticipant: anElement ].
 	writer

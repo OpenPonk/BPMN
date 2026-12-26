@@ -71,11 +71,12 @@ OPBPMNLaneController >> createModelIn: aParentModel [
 
 { #category : 'creation' }
 OPBPMNLaneController >> creationCommandIn: aParentModel andShowInDiagram: aDiagramController onPosition: aPoint [
-	^ OPCreateNodeCommand
-		controller: self
-		parentModel: aParentModel
-		diagramController: aDiagramController
-		position: nil
+
+	^ OPBPMNCreateLaneCommand
+		  controller: self
+		  parentModel: aParentModel
+		  diagramController: aDiagramController
+		  position: nil
 ]
 
 { #category : 'construction' }

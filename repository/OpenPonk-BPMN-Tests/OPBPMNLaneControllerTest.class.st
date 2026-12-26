@@ -138,6 +138,51 @@ OPBPMNLaneControllerTest >> testCanBeTargetForLaneController [
 ]
 
 { #category : 'tests' }
+OPBPMNLaneControllerTest >> testClosingDiagramTabWithSingleLanePoolPreservesLaneOwnedElements [
+
+	| rootModel poolModel laneModel taskModel poolShape laneShape taskShape savedDiagram projectController reopenedDiagramController reopenedTaskShape |
+	rootModel := diagramController model.
+	poolModel := OPBPMNPoolModel new name: 'Order Fulfillment'.
+	laneModel := OPBPMNLaneModel new name: 'Customer'.
+	taskModel := OPBPMNActivityModel new name: 'Place Order'.
+	laneModel add: taskModel.
+	poolModel addLane: laneModel.
+	rootModel add: poolModel.
+	diagramController showAllElements.
+
+	poolShape := (diagramController controllerForModel: poolModel) diagramElement.
+	laneShape := (diagramController controllerForModel: laneModel) diagramElement.
+	taskShape := (diagramController controllerForModel: taskModel) diagramElement.
+	savedDiagram := diagramController diagramElement.
+	projectController := diagramController projectController.
+
+	self assertCollection: laneShape ownedElements hasSameElements: { taskShape }.
+	self assertCollection: poolShape ownedElements hasSameElements: { laneShape }.
+
+	projectController updateDiagram: savedDiagram.
+	projectController removeDiagramController: diagramController.
+	diagramController removeController.
+
+	self assertCollection: laneShape ownedElements hasSameElements: { taskShape }.
+	self assertCollection: poolShape ownedElements hasSameElements: { laneShape }.
+	self assert: taskShape owningElement identicalTo: laneShape.
+
+	reopenedDiagramController := OPBPMNDiagramController new.
+	reopenedDiagramController canvasPresenter: (OPHeadlessCanvasPresenter new
+			 canvas: RSCanvas new;
+			 yourself).
+	reopenedDiagramController diagramElement: savedDiagram.
+	projectController addDiagramController: reopenedDiagramController.
+	reopenedDiagramController model: rootModel.
+	reopenedDiagramController showDiagramElement: savedDiagram.
+	diagramController := reopenedDiagramController.
+
+	reopenedTaskShape := (reopenedDiagramController controllerForModel: taskModel) diagramElement.
+	self assert: reopenedTaskShape owningElement identicalTo: laneShape.
+	self assert: reopenedTaskShape roassalShape canvas identicalTo: reopenedDiagramController canvas
+]
+
+{ #category : 'tests' }
 OPBPMNLaneControllerTest >> testCreateModelInDefaultsInsertBeforeToFalseWhenNil [
 
 	| poolModel firstLaneModel secondLaneModel newLaneController |
@@ -319,6 +364,35 @@ OPBPMNLaneControllerTest >> testDraggingLaneSeparatorRespectsMinimumLaneHeight [
 	firstLaneController undoManager undo.
 	self assert: firstLaneController diagramElement laneHeight equals: 220.
 	self assert: secondLaneController diagramElement laneHeight equals: 220
+]
+
+{ #category : 'tests' }
+OPBPMNLaneControllerTest >> testHidingBottomLaneHidesPredecessorBottomSeparatorAndUndoRestoresIt [
+
+	| poolModel firstLaneModel secondLaneModel firstLaneShape hideCommand |
+	poolModel := OPBPMNPoolModel new name: 'Order Fulfillment'.
+	firstLaneModel := OPBPMNLaneModel new name: 'Sales'.
+	secondLaneModel := OPBPMNLaneModel new name: 'Warehouse'.
+	poolModel
+		addLane: firstLaneModel;
+		addLane: secondLaneModel.
+	diagramController model add: poolModel.
+	diagramController showAllElements.
+
+	firstLaneShape := (diagramController controllerForModel: firstLaneModel) diagramElement.
+	self deny: firstLaneShape isLastLaneInPool description: 'First lane must not be last while second lane is visible'.
+	self assert: firstLaneShape laneSeparator color equals: firstLaneShape diagramTheme inkColor.
+
+	hideCommand := OPHideDiagramElementCommand model: secondLaneModel diagramController: diagramController.
+	diagramController undoManager inTransaction: [ diagramController undoManager execute: hideCommand ].
+
+	self assert: firstLaneShape isLastLaneInPool description: 'First lane must be last rendered lane after hiding bottom lane'.
+	self assert: firstLaneShape laneSeparator color equals: Color transparent.
+
+	diagramController undo.
+
+	self deny: firstLaneShape isLastLaneInPool description: 'Restoring bottom lane must make first lane non-last again'.
+	self assert: firstLaneShape laneSeparator color equals: firstLaneShape diagramTheme inkColor
 ]
 
 { #category : 'tests' }

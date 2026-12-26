@@ -986,6 +986,43 @@ OPBPMNXMLWriterVisitorTest >> testVisitDiagramAssociationProducesBpmnEdge [
 ]
 
 { #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testVisitDiagramSkipsDiagramOnlyNotesAndBoundaries [
+
+	| rootModel taskModel project projectController diagramController noteController boundaryController xmlContent shapeIds |
+	rootModel := OPBPMNModel new
+		             name: 'Diagram With Notes';
+		             yourself.
+	taskModel := OPBPMNActivityModel new
+		             name: 'Process Order';
+		             yourself.
+	rootModel add: taskModel.
+
+	project := OPProject named: 'Test'.
+	project addModel: rootModel.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPBPMNDiagramController new.
+	diagramController canvasPresenter: (OPHeadlessCanvasPresenter new
+			 canvas: RSCanvas new;
+			 yourself).
+	diagramController diagramElement: (OPOpenPonkDiagram forModelElement: rootModel).
+	projectController addDiagramController: diagramController.
+	diagramController model: rootModel.
+	diagramController showAllElements.
+
+	noteController := OPNoteController new.
+	diagramController addAsTargetFor: noteController onPosition: 40 @ 40.
+	boundaryController := OPBoundaryController new.
+	diagramController addAsTargetFor: boundaryController onPosition: 120 @ 120.
+
+	xmlContent := OPBPMNXMLWriter toString: diagramController.
+	shapeIds := ((XMLDOMParser parse: xmlContent) allElements
+		             select: [ :eachElement | eachElement name = 'bpmndi:BPMNShape' ]
+		             thenCollect: [ :eachElement | eachElement attributeAt: 'bpmnElement' ]) asArray.
+
+	self assert: shapeIds equals: { ('_6-' , taskModel uuid asString) }
+]
+
+{ #category : 'tests' }
 OPBPMNXMLWriterVisitorTest >> testVisitDiagramWithNilModelNameDoesNotCrash [
 
 	| model project projectController controller visitor xml expectedFragment |

@@ -10,6 +10,88 @@ Class {
 }
 
 { #category : 'tests' }
+OPBPMNFlowShapeTest >> testAnnotationShapeSubscriptionsDoNotDuplicateOnFirstRenderOrAcrossReopens [
+
+	| rootModel taskModel annotationModel associationModel project projectController savedDiagram activeDiagramController annotationShape associationShape associationRoassalShape |
+	rootModel := OPBPMNModel new name: 'Annotation Subscriptions'.
+	taskModel := OPBPMNActivityModel new name: 'Process'.
+	annotationModel := OPBPMNAnnotationModel new text: 'SLA note'.
+	associationModel := OPBPMNAssociationModel new
+		                    source: annotationModel;
+		                    target: taskModel;
+		                    yourself.
+	annotationModel addAssociation: associationModel.
+	taskModel addAssociation: associationModel.
+	rootModel
+		add: taskModel;
+		add: annotationModel.
+
+	project := OPProject named: 'Test'.
+	project addModel: rootModel.
+	projectController := OPProjectController forProject: project.
+	savedDiagram := OPOpenPonkDiagram forModelElement: rootModel.
+	activeDiagramController := OPBPMNDiagramController new.
+	activeDiagramController canvasPresenter: (OPHeadlessCanvasPresenter new
+			 canvas: RSCanvas new;
+			 yourself).
+	activeDiagramController diagramElement: savedDiagram.
+	projectController addDiagramController: activeDiagramController.
+	activeDiagramController model: rootModel.
+	activeDiagramController showAllElements.
+
+	annotationShape := (activeDiagramController controllerForModel: annotationModel) diagramElement.
+	associationShape := (activeDiagramController controllerForModel: associationModel) diagramElement.
+
+	self
+		assert: (associationShape announcer subscriptions subscriptions count: [ :eachSubscription |
+				 eachSubscription subscriber == annotationShape ])
+		equals: 1.
+	self
+		assert: (associationShape roassalShape announcer subscriptions subscriptions count: [ :eachSubscription |
+				 eachSubscription subscriber == annotationShape ])
+		equals: 1.
+
+	3 timesRepeat: [
+			| reopenedDiagramController |
+			projectController removeDiagramController: activeDiagramController.
+			activeDiagramController removeController.
+			reopenedDiagramController := OPBPMNDiagramController new.
+			reopenedDiagramController canvasPresenter: (OPHeadlessCanvasPresenter new
+					 canvas: RSCanvas new;
+					 yourself).
+			reopenedDiagramController diagramElement: savedDiagram.
+			projectController addDiagramController: reopenedDiagramController.
+			reopenedDiagramController model: rootModel.
+			reopenedDiagramController showDiagramElement: savedDiagram.
+			activeDiagramController := reopenedDiagramController ].
+
+	self
+		assert: (associationShape announcer subscriptions subscriptions count: [ :eachSubscription |
+				 eachSubscription subscriber == annotationShape ])
+		equals: 1.
+	self
+		assert: (associationShape roassalShape announcer subscriptions subscriptions count: [ :eachSubscription |
+				 eachSubscription subscriber == annotationShape ])
+		equals: 1.
+
+	associationRoassalShape := associationShape roassalShape.
+	annotationShape removeRender.
+	self
+		assert: (associationShape announcer subscriptions subscriptions count: [ :eachSubscription |
+				 eachSubscription subscriber == annotationShape ])
+		equals: 0.
+	self
+		assert: (associationRoassalShape announcer subscriptions subscriptions count: [ :eachSubscription |
+				 eachSubscription subscriber == annotationShape ])
+		equals: 0.
+	self assert: (annotationShape instVarNamed: #borderLine) identicalTo: nil.
+	self assert: (annotationShape instVarNamed: #labeled) identicalTo: nil.
+
+	annotationShape updateBorder.
+	self deny: annotationShape isRendered description: 'Annotation shape must remain unrendered after updateBorder'
+]
+
+{ #category : 'tests' }
 OPBPMNFlowShapeTest >> testAssociationShapeColorMarkerAndAnnotationRemovalUnsubscribesFromEdge [
 
 	| canvas sourceShape targetShape flowShape annotationShape associationShape marker subscriptionsBefore subscriptionsAfter |

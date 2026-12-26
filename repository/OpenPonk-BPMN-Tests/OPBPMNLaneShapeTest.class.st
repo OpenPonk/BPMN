@@ -100,6 +100,44 @@ OPBPMNLaneShapeTest >> testDoesNotUpdatePositionOnExtentChangedEvent [
 	self assert: intermediateLabelPosition equals: initialLabelPosition
 ]
 
+{ #category : 'tests - geometry' }
+OPBPMNLaneShapeTest >> testIsLastLaneInPoolIgnoresUnrenderedLanesAndNonPoolOwners [
+
+	| poolModel firstLaneModel secondLaneModel poolShape secondLaneShape |
+	self deny: laneShape isLastLaneInPool description: 'Lane without a pool owner must not be last lane in pool'.
+
+	poolModel := OPBPMNPoolModel new name: 'Order Fulfillment'.
+	firstLaneModel := OPBPMNLaneModel new name: 'Sales'.
+	secondLaneModel := OPBPMNLaneModel new name: 'Warehouse'.
+	poolModel
+		addLane: firstLaneModel;
+		addLane: secondLaneModel.
+
+	poolShape := OPBPMNPoolShape new
+		             modelElement: poolModel;
+		             renderIn: canvas;
+		             yourself.
+	laneShape
+		modelElement: firstLaneModel;
+		owningElement: poolShape;
+		renderIn: canvas.
+	secondLaneShape := OPBPMNLaneShape in: poolShape forModelElement: secondLaneModel.
+	secondLaneShape renderIn: canvas.
+	poolShape layoutLanes.
+
+	self deny: laneShape isLastLaneInPool description: 'First lane must not be last while second lane is rendered'.
+	self assert: secondLaneShape isLastLaneInPool description: 'Second rendered lane must be last lane in pool'.
+
+	secondLaneShape removeRender.
+
+	self assert: laneShape isLastLaneInPool description: 'First lane must be last rendered lane when bottom lane is unrendered'.
+	self assert: laneShape laneSeparator color equals: Color transparent.
+
+	poolShape removeRender.
+
+	self deny: laneShape isLastLaneInPool description: 'Unrendered lane in unrendered pool must not be last rendered lane'
+]
+
 { #category : 'tests' }
 OPBPMNLaneShapeTest >> testIsNotPositionableByUser [
 
@@ -188,6 +226,34 @@ OPBPMNLaneShapeTest >> testLaneShapeHasLaneHeightAndSerializesToSton [
 	self assert: materializedLane2 class identicalTo: OPBPMNLaneShape.
 	self assert: materializedLane1 laneHeight equals: 260.
 	self assert: materializedLane2 laneHeight equals: 180
+]
+
+{ #category : 'tests - geometry' }
+OPBPMNLaneShapeTest >> testRemoveRenderOnSingleLaneDoesNotEvacuateOwnedElementsToPool [
+
+	| poolModel laneModel taskModel poolShape taskShape |
+	poolModel := OPBPMNPoolModel new name: 'Order Fulfillment'.
+	laneModel := OPBPMNLaneModel new name: 'Customer'.
+	taskModel := OPBPMNActivityModel new name: 'Place Order'.
+	laneModel add: taskModel.
+	poolModel addLane: laneModel.
+
+	poolShape := OPBPMNPoolShape new
+		             modelElement: poolModel;
+		             renderIn: canvas;
+		             yourself.
+	laneShape
+		modelElement: laneModel;
+		owningElement: poolShape;
+		renderIn: canvas.
+	taskShape := OPBPMNActivityShape in: laneShape forModelElement: taskModel.
+	taskShape renderIn: canvas.
+
+	laneShape removeRender.
+
+	self assertCollection: laneShape ownedElements hasSameElements: { taskShape }.
+	self assertCollection: poolShape ownedElements hasSameElements: { laneShape }.
+	self assert: taskShape owningElement identicalTo: laneShape
 ]
 
 { #category : 'tests - geometry' }

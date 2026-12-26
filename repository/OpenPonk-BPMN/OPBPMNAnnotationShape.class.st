@@ -24,14 +24,11 @@ OPBPMNAnnotationShape >> accomodateText [
 { #category : 'reacting' }
 OPBPMNAnnotationShape >> associationCreated: anAssociation [
 
-	anAssociation
-		roassalShapeWhen: RSExtentChangedEvent
-		send: #updateBorder
-		to: self.
-	anAssociation
-		when: OPDiagramElementRenderRemovedAnnouncement
-		send: #updateBorder
-		to: self.
+	anAssociation unsubscribe: self.
+	anAssociation roassalShape ifNotNil: [ :existingRoassalShape |
+			existingRoassalShape announcer unsubscribe: self.
+			existingRoassalShape when: RSExtentChangedEvent send: #updateBorder to: self ].
+	anAssociation when: OPDiagramElementRenderRemovedAnnouncement send: #updateBorder to: self.
 	self updateBorder
 ]
 
@@ -58,9 +55,11 @@ OPBPMNAnnotationShape >> minExtent [
 OPBPMNAnnotationShape >> removeRender [
 
 	sourceEdges , targetEdges do: [ :eachEdge |
-			eachEdge roassalShape ifNotNil: [ :existingRoassalShape |
-				existingRoassalShape announcer unsubscribe: self ] ].
-	super removeRender
+			eachEdge unsubscribe: self.
+			eachEdge roassalShape ifNotNil: [ :existingRoassalShape | existingRoassalShape announcer unsubscribe: self ] ].
+	super removeRender.
+	borderLine := nil.
+	labeled := nil
 ]
 
 { #category : 'rendering' }
@@ -130,7 +129,7 @@ OPBPMNAnnotationShape >> updateAttachedElements [
 { #category : 'update' }
 OPBPMNAnnotationShape >> updateBorder [
 
-	borderLine update
+	borderLine ifNotNil: [ :activeBorderLine | activeBorderLine update ]
 ]
 
 { #category : 'rendering' }

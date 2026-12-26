@@ -124,16 +124,13 @@ OPBPMNLaneShape >> defaultLaneHeight [
 
 { #category : 'private' }
 OPBPMNLaneShape >> evacuateOwnedElementsToPoolIfLastLane [
+
 	| poolElement remainingLanes |
 	poolElement := self owningElement.
-	poolElement ifNotExists: [ ^ self ].
-	(poolElement respondsTo: #laneElements) ifFalse: [ ^ self ].
-	((poolElement respondsTo: #isRemovingRender) and: [ poolElement isRemovingRender ])
-		ifTrue: [ ^ self ].
+	(poolElement isKindOf: OPBPMNPoolShape) ifFalse: [ ^ self ].
 	remainingLanes := poolElement laneElements copyWithout: self.
 	remainingLanes ifNotEmpty: [ ^ self ].
-	self ownedElements copy do: [ :eachElement |
-		eachElement owningElement: poolElement ]
+	self ownedElements copy do: [ :eachElement | eachElement owningElement: poolElement ]
 ]
 
 { #category : 'interactions' }
@@ -172,7 +169,10 @@ OPBPMNLaneShape >> isLaneHighlighted [
 { #category : 'testing' }
 OPBPMNLaneShape >> isLastLaneInPool [
 
-	^ (owningElement isKindOf: OPBPMNPoolShape) and: [ owningElement laneElements last == self ]
+	| renderedLanes |
+	(owningElement isKindOf: OPBPMNPoolShape) ifFalse: [ ^ false ].
+	renderedLanes := owningElement laneShapes.
+	^ renderedLanes isNotEmpty and: [ renderedLanes last == self ]
 ]
 
 { #category : 'accessing' }
@@ -276,11 +276,11 @@ OPBPMNLaneShape >> remove [
 { #category : 'removing' }
 OPBPMNLaneShape >> removeRender [
 	"Cleans up attached shapes and visual references when removing render."
-	self evacuateOwnedElementsToPoolIfLastLane.
+
 	self removeSeparatorHandle.
 	self roassalShape ifNotNil: [ :shape |
-		shape propertyAt: #isLaneHighlighted put: false.
-		shape announcer unsubscribe: self ].
+			shape propertyAt: #isLaneHighlighted put: false.
+			shape announcer unsubscribe: self ].
 	nameLabel ifNotNil: [ :label | label announcer unsubscribe: self ].
 	super removeRender.
 	nameLabel := nil.
