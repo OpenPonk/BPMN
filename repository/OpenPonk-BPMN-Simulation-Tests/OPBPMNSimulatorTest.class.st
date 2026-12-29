@@ -54,6 +54,51 @@ OPBPMNSimulatorTest >> simulatorClass [
 ]
 
 { #category : 'tests' }
+OPBPMNSimulatorTest >> testActivityToDataObjectFlowTransfersAndTerminatesCleanly [
+
+	| testModel startEvent activity dataObject endEvent flowToActivity flowToEnd dataFlow diagramSimulator stepCount |
+	testModel := OPBPMNModel new name: 'Activity To Data Object'.
+	startEvent := OPBPMNStartEventModel new name: 'Start'.
+	activity := OPBPMNActivityModel new name: 'Task'.
+	dataObject := OPBPMNDataObjectModel new name: 'Order'.
+	endEvent := OPBPMNEndEventModel new name: 'End'.
+	flowToActivity := OPBPMNFlowModel from: startEvent to: activity.
+	flowToEnd := OPBPMNFlowModel from: activity to: endEvent.
+	dataFlow := OPBPMNDataFlowModel from: activity to: dataObject.
+	startEvent addFlow: flowToActivity.
+	activity
+		addFlow: flowToActivity;
+		addFlow: flowToEnd;
+		addFlow: dataFlow.
+	dataObject addFlow: dataFlow.
+	endEvent addFlow: flowToEnd.
+	testModel
+		add: startEvent;
+		add: activity;
+		add: dataObject;
+		add: endEvent;
+		add: flowToActivity;
+		add: flowToEnd;
+		add: dataFlow.
+
+	diagramSimulator := self simulatorClass model: testModel.
+	diagramSimulator setDefaultStepping.
+
+	diagramSimulator step.
+	self assert: (diagramSimulator simulatorOf: dataFlow) bpmnTokens equals: 1.
+	self assert: (diagramSimulator simulatorOf: dataObject) bpmnTokens equals: 1.
+
+	stepCount := 1.
+	[ diagramSimulator isSteppable and: [ stepCount < 10 ] ] whileTrue: [
+			diagramSimulator step.
+			stepCount := stepCount + 1 ].
+
+	self deny: diagramSimulator isSteppable description: 'Simulation must stop after data flow and end event finish'.
+	self assert: (diagramSimulator simulatorOf: dataFlow) bpmnTokens equals: 0.
+	self assert: (diagramSimulator simulatorOf: dataObject) bpmnTokens equals: 0
+]
+
+{ #category : 'tests' }
 OPBPMNSimulatorTest >> testConfigurableGatewaysExcludesParallelGateways [
 
 	| testModel exclusiveGateway inclusiveGateway parallelGateway mergeGateway deadEndGateway task1 task2 task3 task4 task5 task6 task7 diagramSimulator |
@@ -251,6 +296,25 @@ OPBPMNSimulatorTest >> testOrderFulfillmentExampleStartEventIsSteppable [
 
 	sim step.
 	self assert: startSim bpmnTokens equals: 0
+]
+
+{ #category : 'tests' }
+OPBPMNSimulatorTest >> testOrderFulfillmentExampleTerminatesCleanlyWithDataFlow [
+
+	| exampleModel diagramSimulator stepCount totalTokens |
+	exampleModel := OPBPMNExamples exampleOrderFulfillment.
+	diagramSimulator := self simulatorClass model: exampleModel.
+	diagramSimulator setDefaultStepping.
+
+	stepCount := 0.
+	[ diagramSimulator isSteppable and: [ stepCount < 30 ] ] whileTrue: [
+			diagramSimulator step.
+			stepCount := stepCount + 1 ].
+
+	self deny: diagramSimulator isSteppable description: 'Order Fulfillment simulation must finish once all tokens reach end events'.
+	self assert: stepCount < 30 description: 'Order Fulfillment simulation must terminate within 30 steps'.
+	totalTokens := diagramSimulator elements sum: #bpmnTokens.
+	self assert: totalTokens equals: 0
 ]
 
 { #category : 'tests' }

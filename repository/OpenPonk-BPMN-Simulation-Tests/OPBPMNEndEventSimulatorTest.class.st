@@ -35,6 +35,22 @@ OPBPMNEndEventSimulatorTest >> testFire [
 ]
 
 { #category : 'tests' }
+OPBPMNEndEventSimulatorTest >> testFireForwardsTokensToOutgoingMessageFlowOnly [
+
+	| messageFlowOut |
+	model type: OPBPMNNodeType Send.
+	messageFlowOut := OPBPMNMessageFlowSimulator model: OPBPMNMessageFlowModel new.
+	simulator addedOutgoing: messageFlowOut.
+	simulator addBpmnTokens: 2 from: flowIn1.
+
+	simulator fire.
+
+	self assert: simulator bpmnTokens equals: 0.
+	self assert: messageFlowOut bpmnTokens equals: 2.
+	self assert: flowOut1 bpmnTokens equals: 0
+]
+
+{ #category : 'tests' }
 OPBPMNEndEventSimulatorTest >> testFireTerminateClearsAllDiagramSimulatorTokens [
 
 	| testModel start task end flow1 flow2 diagramSimulator |
@@ -65,4 +81,57 @@ OPBPMNEndEventSimulatorTest >> testFireTerminateClearsAllDiagramSimulatorTokens 
 
 	(diagramSimulator simulatorOf: end) fire.
 	diagramSimulator elementsDo: [ :each | self assert: each bpmnTokens equals: 0 ]
+]
+
+{ #category : 'tests' }
+OPBPMNEndEventSimulatorTest >> testMessageSendEndEventUnblocksCrossPoolReceiveEvent [
+
+	| testModel senderPool receiverPool startEvent sendEndEvent receiveEvent afterReceiveTask flowToEnd flowAfterReceive messageFlow diagramSimulator |
+	testModel := OPBPMNModel new name: 'Message Send End Event Collaboration'.
+	senderPool := OPBPMNPoolModel new name: 'Sender Pool'.
+	receiverPool := OPBPMNPoolModel new name: 'Receiver Pool'.
+	startEvent := OPBPMNStartEventModel new name: 'Start'.
+	sendEndEvent := OPBPMNEndEventModel new
+		                name: 'Send Result';
+		                type: OPBPMNNodeType Send;
+		                yourself.
+	flowToEnd := OPBPMNFlowModel from: startEvent to: sendEndEvent.
+	startEvent addFlow: flowToEnd.
+	sendEndEvent addFlow: flowToEnd.
+	senderPool
+		add: startEvent;
+		add: sendEndEvent;
+		add: flowToEnd.
+
+	receiveEvent := OPBPMNIntermediateEventModel new
+		                name: 'Await Result';
+		                type: OPBPMNNodeType Receive;
+		                yourself.
+	afterReceiveTask := OPBPMNActivityModel new name: 'Process Result'.
+	flowAfterReceive := OPBPMNFlowModel from: receiveEvent to: afterReceiveTask.
+	receiveEvent addFlow: flowAfterReceive.
+	afterReceiveTask addFlow: flowAfterReceive.
+	receiverPool
+		add: receiveEvent;
+		add: afterReceiveTask;
+		add: flowAfterReceive.
+
+	messageFlow := OPBPMNMessageFlowModel from: sendEndEvent to: receiveEvent.
+	sendEndEvent addFlow: messageFlow.
+	receiveEvent addFlow: messageFlow.
+	testModel
+		add: senderPool;
+		add: receiverPool;
+		add: messageFlow.
+
+	diagramSimulator := OPBPMNSimulator model: testModel.
+	diagramSimulator setDefaultStepping.
+	(diagramSimulator simulatorOf: receiveEvent) bpmnTokens: 1.
+
+	10 timesRepeat: [ diagramSimulator isSteppable ifTrue: [ diagramSimulator step ] ].
+
+	self
+		deny: (diagramSimulator simulatorOf: receiveEvent) blocked
+		description: 'Receive event must be unblocked by message end event'.
+	self assert: (diagramSimulator simulatorOf: afterReceiveTask) bpmnTokens equals: 1
 ]

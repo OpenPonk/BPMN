@@ -22,6 +22,31 @@ OPBPMNBoundaryEventSimulator class >> typeMapping [
 		  yourself
 ]
 
+{ #category : 'private' }
+OPBPMNBoundaryEventSimulator >> clearHostTokens [
+
+	| host innerModels |
+	host := self model owner.
+	(host isKindOf: OPBPMNSubProcessModel) ifFalse: [ ^ self ].
+	innerModels := IdentitySet new.
+	host elements
+		reject: [ :each | (each isKindOf: OPBPMNBoundaryEventModel) and: [ each owner = host ] ]
+		thenDo: [ :eachChild | innerModels addAll: eachChild withAllElements ].
+	diagramSimulator elementsDo: [ :eachSimulator |
+		(innerModels includes: eachSimulator model) ifTrue: [ eachSimulator bpmnTokens: 0 ] ]
+]
+
+{ #category : 'private' }
+OPBPMNBoundaryEventSimulator >> compensationScopeElements [
+
+	| current |
+	current := self model owner owner.
+	[ current isNotNil ] whileTrue: [
+			((current isKindOf: OPBPMNSubProcessModel) or: [ current isKindOf: OPBPMNPoolModel ]) ifTrue: [ ^ current allElements ].
+			current := current owner ].
+	^ self model rootOwner allElements
+]
+
 { #category : 'creation' }
 OPBPMNBoundaryEventSimulator >> loadConnectedItems [
 	"loads and/or connects appropriate tokens and elements"
@@ -31,7 +56,7 @@ OPBPMNBoundaryEventSimulator >> loadConnectedItems [
 
 	eventType := self class typeMapping at: self model type ifAbsent: [ ^ self ].
 
-	self model rootOwner allElements
+	self triggerScopeElements
 		select: [ :each |
 			((each isKindOf: OPBPMNIntermediateEventModel) or: [ each isKindOf: OPBPMNEndEventModel ]) and: [ each type = eventType ] ]
 		thenDo: [ :each |
@@ -39,6 +64,18 @@ OPBPMNBoundaryEventSimulator >> loadConnectedItems [
 					when: OPSimulatorWillDoAction
 					do: [ :event |
 							self bpmnTokens: event simulator bpmnTokens.
-							self model isNonInterrupting ifFalse: [ event simulator bpmnTokens: 0 ] ]
+							self model isNonInterrupting ifFalse: [
+									event simulator bpmnTokens: 0.
+									self clearHostTokens ] ]
 					for: self ]
+]
+
+{ #category : 'private' }
+OPBPMNBoundaryEventSimulator >> triggerScopeElements [
+
+	| eventType |
+	eventType := self model type.
+	(eventType = OPBPMNNodeType Error or: [ eventType = OPBPMNNodeType Escalation ]) ifTrue: [ ^ self model owner allElements ].
+	eventType = OPBPMNNodeType CatchCompensation ifTrue: [ ^ self compensationScopeElements ].
+	^ self model rootOwner allElements
 ]

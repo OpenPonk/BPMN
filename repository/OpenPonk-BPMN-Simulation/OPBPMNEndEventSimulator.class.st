@@ -13,7 +13,10 @@ Class {
 { #category : 'actions' }
 OPBPMNEndEventSimulator >> fire [
 
-	self model type = OPBPMNNodeType Terminate
-		ifFalse: [ self bpmnTokens: 0 ]
-		ifTrue: [ diagramSimulator elementsDo: [ :el | el bpmnTokens: 0 ] ]
+	self model type = OPBPMNNodeType Terminate ifTrue: [
+			diagramSimulator elementsDo: [ :eachElement | eachElement bpmnTokens: 0 ].
+			^ self ].
+	self outgoingDo: [ :eachFlow |
+		(eachFlow isKindOf: OPBPMNMessageFlowSimulator) ifTrue: [ eachFlow addBpmnTokens: self bpmnTokens ] ].
+	self bpmnTokens: 0
 ]

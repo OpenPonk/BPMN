@@ -546,6 +546,62 @@ OPBPMNXMLWriterVisitorTest >> testExportExampleOrderFulfillmentSucceedsAndIsWell
 ]
 
 { #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportMessageFlowTargetingBlackBoxPoolUsesParticipantRef [
+
+	| model senderPool externalPool sendTask outboundMessageFlow xml document messageFlowElement |
+	model := OPBPMNModel new name: 'Outbound Black-Box Message'.
+	senderPool := OPBPMNPoolModel new name: 'Internal Process'.
+	externalPool := OPBPMNPoolModel new name: 'External Customer'.
+	sendTask := OPBPMNActivityModel new
+		            name: 'Send Confirmation';
+		            type: OPBPMNNodeType Send;
+		            yourself.
+	senderPool add: sendTask.
+	outboundMessageFlow := OPBPMNMessageFlowModel from: sendTask to: externalPool.
+	outboundMessageFlow name: 'Confirmation'.
+	sendTask addFlow: outboundMessageFlow.
+	externalPool addFlow: outboundMessageFlow.
+	model
+		add: senderPool;
+		add: externalPool.
+
+	xml := OPBPMNXMLWriter toString: model.
+	document := XMLDOMParser parse: xml.
+
+	messageFlowElement := (document allElementsNamed: 'bpmn:messageFlow') first.
+	self assert: (messageFlowElement attributeAt: 'sourceRef') equals: '_6-' , sendTask uuid asString.
+	self assert: (messageFlowElement attributeAt: 'targetRef') equals: 'participant_' , externalPool uuid asString
+]
+
+{ #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportOrderFulfillmentParticipantNamesAndBlackBoxMessageFlowRefs [
+
+	| model xml document participants customerParticipant vendorParticipant messageFlows placeOrderFlow |
+	model := OPBPMNExamples exampleOrderFulfillment.
+	xml := OPBPMNXMLWriter toString: model.
+	document := XMLDOMParser parse: xml.
+
+	participants := document allElementsNamed: 'bpmn:participant'.
+	self assert: participants size equals: 2.
+	self
+		assertCollection: (participants collect: [ :each | each attributeAt: 'name' ])
+		hasSameElements: #( 'Customer' 'Order Fulfillment' ).
+	customerParticipant := participants detect: [ :each | (each attributeAt: 'name') = 'Customer' ].
+	vendorParticipant := participants detect: [ :each | (each attributeAt: 'name') = 'Order Fulfillment' ].
+	self
+		assert: ((vendorParticipant attributeAt: 'id') beginsWith: 'participant_')
+		description: 'Vendor participant ID must use participant_ prefix'.
+
+	messageFlows := document allElementsNamed: 'bpmn:messageFlow'.
+	self assert: messageFlows size equals: 1.
+	placeOrderFlow := messageFlows first.
+	self assert: (placeOrderFlow attributeAt: 'sourceRef') equals: (customerParticipant attributeAt: 'id').
+	self
+		assert: ((placeOrderFlow attributeAt: 'targetRef') beginsWith: '_6-')
+		description: 'Message flow targeting start event must reference event ID'
+]
+
+{ #category : 'tests' }
 OPBPMNXMLWriterVisitorTest >> testExportPoolAndRootProcessExportsBoundaryEventAttachedToActivity [
 	| pool lane task boundaryEvent visitor xml |
 	pool := OPBPMNPoolModel new name: 'Pool'.
@@ -816,6 +872,53 @@ OPBPMNXMLWriterVisitorTest >> testExportSubProcessExportsContainedNodesAndSequen
 		description: 'Inner end event must be exported inside subProcess'.
 	self assert: (xml includesSubstring: '<bpmn:sequenceFlow')
 		description: 'Inner sequence flow must be exported inside subProcess'
+]
+
+{ #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testExportSubProcessInnerBoundaryEventSequenceFlowStaysInsideSubProcess [
+
+	| model subProcess innerTaskA innerTaskB innerBoundary boundaryFlow innerAnnotation boundaryAssociation xml document processElement subProcessElement processSeqFlows subProcessSeqFlows processAssociations subProcessAssociations |
+	model := OPBPMNModel new name: 'SubProcess Boundary Flow'.
+	subProcess := OPBPMNSubProcessModel new name: 'Sub'.
+	innerTaskA := OPBPMNActivityModel new name: 'Inner A'.
+	innerTaskB := OPBPMNActivityModel new name: 'Inner B'.
+	innerBoundary := OPBPMNBoundaryEventModel new
+		                 name: 'Inner Timer';
+		                 type: OPBPMNNodeType Timer;
+		                 yourself.
+	innerTaskA add: innerBoundary.
+	boundaryFlow := OPBPMNFlowModel from: innerBoundary to: innerTaskB.
+	boundaryFlow name: 'Timeout Path'.
+	innerBoundary addFlow: boundaryFlow.
+	innerTaskB addFlow: boundaryFlow.
+	innerAnnotation := OPBPMNAnnotationModel new
+		                   text: 'Timer note';
+		                   yourself.
+	boundaryAssociation := OPBPMNAssociationModel from: innerAnnotation to: innerBoundary.
+	innerAnnotation addAssociation: boundaryAssociation.
+	innerBoundary addAssociation: boundaryAssociation.
+	subProcess
+		add: innerTaskA;
+		add: innerTaskB;
+		add: innerAnnotation.
+	model add: subProcess.
+
+	xml := OPBPMNXMLWriter toString: model.
+	document := XMLDOMParser parse: xml.
+	processElement := (document allElementsNamed: 'bpmn:process') first.
+	subProcessElement := (document allElementsNamed: 'bpmn:subProcess') first.
+
+	processSeqFlows := processElement elements select: [ :each | each name = 'bpmn:sequenceFlow' ].
+	subProcessSeqFlows := subProcessElement elements select: [ :each | each name = 'bpmn:sequenceFlow' ].
+	self assertEmpty: processSeqFlows.
+	self assert: subProcessSeqFlows size equals: 1.
+	self assert: (subProcessSeqFlows first attributeAt: 'sourceRef') equals: '_6-' , innerBoundary uuid asString.
+	self assert: (subProcessSeqFlows first attributeAt: 'targetRef') equals: '_6-' , innerTaskB uuid asString.
+
+	processAssociations := processElement elements select: [ :each | each name = 'bpmn:association' ].
+	subProcessAssociations := subProcessElement elements select: [ :each | each name = 'bpmn:association' ].
+	self assertEmpty: processAssociations.
+	self assert: subProcessAssociations size equals: 1
 ]
 
 { #category : 'tests' }
@@ -1296,11 +1399,35 @@ OPBPMNXMLWriterVisitorTest >> testVisitNilFieldsAndPoolWithoutLanesAndRootAnnota
 
 { #category : 'tests' }
 OPBPMNXMLWriterVisitorTest >> testVisitParticipantRef [
-| model writerVisitor|
-model := OPBPMNPoolModel new.
-model name: 'Test name'.
-writerVisitor := OPBPMNXMLWriterVisitor new.
-writerVisitor visitParticipantRef: model.
-self assert: writerVisitor writer asString equals: '<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:participant id="participant_', model uuid asString, '" processRef="_6-', model uuid asString, '"/>'
+
+	| model writerVisitor |
+	model := OPBPMNPoolModel new.
+	model name: 'Test name'.
+	writerVisitor := OPBPMNXMLWriterVisitor new.
+	writerVisitor visitParticipantRef: model.
+	self assert: writerVisitor writer asString equals: (String streamContents: [ :stream |
+				 stream nextPutAll: '<?xml version="1.0" encoding="UTF-8"?>'.
+				 stream cr.
+				 stream nextPutAll: '<bpmn:participant id="participant_'.
+				 stream nextPutAll: model uuid asString.
+				 stream nextPutAll: '" name="Test name" processRef="_6-'.
+				 stream nextPutAll: model uuid asString.
+				 stream nextPutAll: '"/>' ])
+]
+
+{ #category : 'tests' }
+OPBPMNXMLWriterVisitorTest >> testVisitParticipantRefWithNilNameEmitsEmptyName [
+
+	| model writerVisitor |
+	model := OPBPMNPoolModel new.
+	writerVisitor := OPBPMNXMLWriterVisitor new.
+	writerVisitor visitParticipantRef: model.
+	self assert: writerVisitor writer asString equals: (String streamContents: [ :stream |
+				 stream nextPutAll: '<?xml version="1.0" encoding="UTF-8"?>'.
+				 stream cr.
+				 stream nextPutAll: '<bpmn:participant id="participant_'.
+				 stream nextPutAll: model uuid asString.
+				 stream nextPutAll: '" name="" processRef="_6-'.
+				 stream nextPutAll: model uuid asString.
+				 stream nextPutAll: '"/>' ])
 ]

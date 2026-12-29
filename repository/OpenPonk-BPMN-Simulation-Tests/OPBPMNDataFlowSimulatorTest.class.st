@@ -31,6 +31,19 @@ OPBPMNDataFlowSimulatorTest >> testFire [
 ]
 
 { #category : 'tests' }
+OPBPMNDataFlowSimulatorTest >> testIsSteppableDependsOnSourceAndOwnTokens [
+
+	| disconnectedSimulator |
+	self assert: simulator isSteppable description: 'Data flow must be steppable while source holds tokens'.
+	nodeIn bpmnTokens: 0.
+	self deny: simulator isSteppable description: 'Data flow must not be steppable when neither source nor flow holds tokens'.
+	simulator bpmnTokens: 2.
+	self assert: simulator isSteppable description: 'Data flow must remain steppable while holding its own tokens to clear them'.
+	disconnectedSimulator := self simulatorClass model: self exampleModel.
+	self deny: disconnectedSimulator isSteppable description: 'Data flow with nil source and zero tokens must not be steppable'
+]
+
+{ #category : 'tests' }
 OPBPMNDataFlowSimulatorTest >> testTokens [
 
 	self assert: simulator bpmnTokens equals: 0.

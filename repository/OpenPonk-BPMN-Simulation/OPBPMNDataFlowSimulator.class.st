@@ -38,5 +38,8 @@ OPBPMNDataFlowSimulator >> initialize [
 OPBPMNDataFlowSimulator >> isSteppable [
 	"can I step right now?"
 
-	^ true
+	self bpmnTokens > 0 ifTrue: [ ^ true ].
+	self source ifNil: [ ^ false ].
+	self source bpmnTokens > 0 ifTrue: [ ^ true ].
+	^ self source incoming anySatisfy: [ :eachFlow | (eachFlow isKindOf: OPBPMNSequenceFlowSimulator) and: [ eachFlow isSteppable ] ]
 ]

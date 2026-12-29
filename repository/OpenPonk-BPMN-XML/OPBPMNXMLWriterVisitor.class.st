@@ -36,6 +36,14 @@ OPBPMNXMLWriterVisitor >> allMessageFlows [
 	^ allMessageFlows
 ]
 
+{ #category : 'private' }
+OPBPMNXMLWriterVisitor >> boundaryEventsFor: aCollectionOfElements [
+
+	^ (aCollectionOfElements flatCollect: [ :eachElement |
+		   eachElement elements select: [ :eachChild |
+			   (eachChild isKindOf: OPBPMNBoundaryEventModel) and: [ eachChild owner = eachElement ] ] ]) asSet
+]
+
 { #category : 'initialization' }
 OPBPMNXMLWriterVisitor >> contents [
 	^ writer contents
@@ -124,11 +132,7 @@ OPBPMNXMLWriterVisitor >> visitAssociationsFor: aCollectionOfElements [
 { #category : 'visiting' }
 OPBPMNXMLWriterVisitor >> visitBoundaryEventsFor: aCollectionOfElements [
 
-	| boundaryEvents |
-	boundaryEvents := (aCollectionOfElements flatCollect: [ :eachElement |
-		                   eachElement elements select: [ :eachChild |
-			                   (eachChild isKindOf: OPBPMNBoundaryEventModel) and: [ eachChild owner = eachElement ] ] ]) asSet.
-	boundaryEvents do: [ :eachBoundaryEvent | self visitElement: eachBoundaryEvent ]
+	(self boundaryEventsFor: aCollectionOfElements) do: [ :eachBoundaryEvent | self visitElement: eachBoundaryEvent ]
 ]
 
 { #category : 'initialization' }
@@ -339,7 +343,7 @@ OPBPMNXMLWriterVisitor >> visitElementEventTimer: anElement [
 { #category : 'visiting' }
 OPBPMNXMLWriterVisitor >> visitElementSubProcess: aSubProcess [
 
-	| innerElements innerFlows |
+	| innerElements innerBoundaryEvents innerNodesAndBoundaries innerFlows |
 	innerElements := aSubProcess elements reject: [ :each |
 		                 (each isKindOf: OPBPMNEdgeModel) or: [
 			                 (each isKindOf: OPBPMNBoundaryEventModel) and: [ each owner = aSubProcess ] ] ].
@@ -355,12 +359,13 @@ OPBPMNXMLWriterVisitor >> visitElementSubProcess: aSubProcess [
 					select: [ :each | each isKindOf: OPBPMNFlowModel ]
 					thenDo: [ :each | self visitFlowRef: each inOut: 'outgoing' ].
 				innerElements do: [ :each | self visitElement: each ].
-				self visitBoundaryEventsFor: innerElements.
+				innerBoundaryEvents := self boundaryEventsFor: innerElements.
+				innerBoundaryEvents do: [ :eachBoundaryEvent | self visitElement: eachBoundaryEvent ].
+				innerNodesAndBoundaries := innerElements , innerBoundaryEvents asArray.
 				innerFlows := (aSubProcess elements select: [ :each | each isKindOf: OPBPMNEdgeModel ]) asSet.
-				innerFlows addAll:
-					(self allFlows select: [ :eachFlow |
-						 (innerElements includes: eachFlow source) and: [ innerElements includes: eachFlow target ] ]).
-				self visitAssociationsFor: innerElements , innerFlows asArray.
+				innerFlows addAll: (self allFlows select: [ :eachFlow |
+						 (innerNodesAndBoundaries includes: eachFlow source) and: [ innerNodesAndBoundaries includes: eachFlow target ] ]).
+				self visitAssociationsFor: innerNodesAndBoundaries , innerFlows asArray.
 				innerFlows do: [ :each |
 						self visitFlow: each type: 'sequenceFlow'.
 						self removeFlow: each ] ]
@@ -371,8 +376,8 @@ OPBPMNXMLWriterVisitor >> visitFlow: aFlow type: aType [
 
 	aType = aFlow printType ifTrue: [
 			writer tag: self namespace , aFlow printType attributes: (Array
-					 with: 'sourceRef' -> (aFlow printIdType , aFlow source uuid asString)
-					 with: 'targetRef' -> (aFlow printIdType , aFlow target uuid asString)
+					 with: 'sourceRef' -> (self xmlRefIdFor: aFlow source)
+					 with: 'targetRef' -> (self xmlRefIdFor: aFlow target)
 					 with: 'name' -> (aFlow name ifNil: [ '' ])
 					 with: 'id' -> (aFlow printIdType , aFlow uuid asString)) ]
 ]
@@ -411,13 +416,11 @@ OPBPMNXMLWriterVisitor >> visitLaneSet: aPool [
 
 { #category : 'initialization' }
 OPBPMNXMLWriterVisitor >> visitParticipantRef: anElement [
-"<semantic:participant id=""participant_a96e59ae-477d-0d00-a841-8fa10a66547e"" 							 							processRef=""_6-a96e59ae-477d-0d00-a841-8fa10a66547e""/>"
-	writer
-		tag: self namespace , 'participant'
-		attributes:
-			(Array
-				with: 'id' -> ('participant_' , anElement uuid asString)
-				with: 'processRef' -> (anElement printIdType , anElement uuid asString))
+
+	writer tag: self namespace , 'participant' attributes: (Array
+			 with: 'id' -> ('participant_' , anElement uuid asString)
+			 with: 'name' -> (anElement name ifNil: [ '' ])
+			 with: 'processRef' -> (anElement printIdType , anElement uuid asString))
 ]
 
 { #category : 'visiting' }
@@ -471,4 +474,11 @@ OPBPMNXMLWriterVisitor >> waypointsForDiagramFlow: anElement [
 { #category : 'initialization' }
 OPBPMNXMLWriterVisitor >> writer [
 	^ writer
+]
+
+{ #category : 'private' }
+OPBPMNXMLWriterVisitor >> xmlRefIdFor: aModel [
+
+	(aModel isKindOf: OPBPMNPoolModel) ifTrue: [ ^ 'participant_' , aModel uuid asString ].
+	^ aModel printIdType , aModel uuid asString
 ]
